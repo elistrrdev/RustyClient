@@ -1,8 +1,10 @@
 package com.rustyclient.legacy;
 
 import com.rustyclient.gui.LegacyScreen;
+import com.rustyclient.gui.RustyScreen;
 import com.rustyclient.platform.Compat;
 import net.minecraft.client.gui.GuiScreen;
+import org.lwjgl.input.Keyboard;
 import org.lwjgl.input.Mouse;
 
 import java.io.IOException;
@@ -73,6 +75,14 @@ public final class LegacyGuiScreen extends GuiScreen {
 		if (d != 0) {
 			controller.mouseScrolled(eventGx(), eventGy(), d > 0 ? 1.0 : -1.0);
 		}
+	}
+
+	@Override
+	public void handleKeyboardInput() throws IOException {
+		if (!Keyboard.getEventKeyState() && controller instanceof RustyScreen) {
+			((RustyScreen) controller).releaseKey(Keyboard.getEventKey());
+		}
+		super.handleKeyboardInput();
 	}
 
 	@Override

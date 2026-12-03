@@ -40,6 +40,8 @@ public interface LegacyBridge {
 
 	boolean windowActive();
 
+	boolean inGameFocus();
+
 	boolean debugOpen();
 
 	void refreshFullscreen();

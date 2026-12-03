@@ -17,11 +17,13 @@ public final class Clicks {
 		boolean l = Compat.bridge.keyAttackDown();
 		boolean r = Compat.bridge.keyUseDown();
 		long now = System.currentTimeMillis();
-		if (l && !leftDown) {
-			LEFT.addLast(now);
-		}
-		if (r && !rightDown) {
-			RIGHT.addLast(now);
+		if (Compat.bridge.inGameFocus()) {
+			if (l && !leftDown) {
+				LEFT.addLast(now);
+			}
+			if (r && !rightDown) {
+				RIGHT.addLast(now);
+			}
 		}
 		leftDown = l;
 		rightDown = r;

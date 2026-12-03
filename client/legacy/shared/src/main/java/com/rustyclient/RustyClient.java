@@ -35,6 +35,8 @@ public final class RustyClient {
 		}
 	};
 	private static boolean menuKeyDown;
+	private static boolean pollingFrame;
+	private static boolean menuOpenedInFrame;
 
 	private RustyClient() {
 	}
@@ -88,10 +90,17 @@ public final class RustyClient {
 		Config.tick();
 	}
 
+	public static boolean consumeMenuOpenedInFrame() {
+		boolean value = menuOpenedInFrame;
+		menuOpenedInFrame = false;
+		return value;
+	}
+
 	public static void pollKeys() {
 		Clicks.poll();
 		if (Compat.bridge.isScreenOpen()) {
 			menuKeyDown = true;
+			menuOpenedInFrame = false;
 			for (Module module : Modules.all()) {
 				module.holdKey();
 			}
@@ -100,6 +109,7 @@ public final class RustyClient {
 		ClientSettings settings = ClientSettings.get();
 		boolean down = settings != null && Compat.isKeyDown(settings.menuKey.get());
 		if (down && !menuKeyDown && Compat.bridge.inWorld()) {
+			menuOpenedInFrame = pollingFrame;
 			RustyScreen.open();
 		}
 		menuKeyDown = down;
@@ -168,7 +178,12 @@ public final class RustyClient {
 	}
 
 	public static void renderHud(boolean menuScreenOpen) {
-		pollKeys();
+		pollingFrame = true;
+		try {
+			pollKeys();
+		} finally {
+			pollingFrame = false;
+		}
 		if (Compat.bridge.inWorld() && !menuScreenOpen) {
 			Visuals.DamageTint tint = Modules.get(Visuals.DamageTint.class);
 			if (tint != null && tint.enabled()) {

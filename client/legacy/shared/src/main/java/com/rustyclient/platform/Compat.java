@@ -1,7 +1,10 @@
 package com.rustyclient.platform;
 
+import org.lwjgl.LWJGLException;
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.input.Mouse;
+import org.lwjgl.opengl.Display;
+import org.lwjgl.opengl.DisplayMode;
 
 import java.util.HashMap;
 import java.util.Locale;
@@ -234,5 +237,83 @@ public final class Compat {
 
 	public static boolean hasShiftDown() {
 		return Keyboard.isKeyDown(Keyboard.KEY_LSHIFT) || Keyboard.isKeyDown(Keyboard.KEY_RSHIFT);
+	}
+
+	public static String optifineVersion() {
+		try {
+			Class<?> c = Class.forName("Config", false, Compat.class.getClassLoader());
+			Object v = c.getMethod("getVersion").invoke(null);
+			if (v instanceof String) {
+				String s = (String) v;
+				if (s.startsWith("OptiFine_")) {
+					s = s.substring("OptiFine_".length());
+				}
+				int idx = s.indexOf('_');
+				if (idx > 0 && idx + 1 < s.length() && s.substring(0, idx).startsWith("1.")) {
+					s = s.substring(idx + 1);
+				}
+				return s.replace('_', ' ');
+			}
+		} catch (Throwable ignored) {
+		}
+		return null;
+	}
+
+	public static void prepareFullscreenToggle(boolean enteringFullscreen, boolean wantBorderless) {
+		boolean borderless = enteringFullscreen && wantBorderless;
+		System.setProperty("org.lwjgl.opengl.Window.undecorated", borderless ? "true" : "false");
+		Display.setResizable(!enteringFullscreen);
+		if (borderless) {
+			Display.setLocation(0, 0);
+		} else if (!enteringFullscreen) {
+			Display.setLocation(-1, -1);
+		}
+	}
+
+	public static void applyBorderlessFullscreen(boolean fullscreen, boolean wantBorderless) throws LWJGLException {
+		if (fullscreen && wantBorderless) {
+			DisplayMode dm = Display.getDesktopDisplayMode();
+			System.setProperty("org.lwjgl.opengl.Window.undecorated", "true");
+			Display.setFullscreen(false);
+			Display.setResizable(false);
+			Display.setLocation(0, 0);
+			if (!dm.equals(Display.getDisplayMode()) || Display.isFullscreen()) {
+				Display.setDisplayMode(dm);
+			}
+		} else {
+			System.setProperty("org.lwjgl.opengl.Window.undecorated", "false");
+			Display.setResizable(!fullscreen);
+			if (!fullscreen) {
+				Display.setLocation(-1, -1);
+			}
+			Display.setFullscreen(fullscreen);
+		}
+	}
+
+	public static DisplayMode applyRefreshFullscreen(boolean fullScreen, boolean borderless, int width, int height) throws LWJGLException {
+		if (!Display.isCreated()) {
+			return null;
+		}
+		if (!fullScreen) {
+			if ("true".equals(System.getProperty("org.lwjgl.opengl.Window.undecorated"))) {
+				System.setProperty("org.lwjgl.opengl.Window.undecorated", "false");
+				Display.setResizable(true);
+				Display.setLocation(-1, -1);
+				DisplayMode dm = new DisplayMode(Math.max(1, width), Math.max(1, height));
+				Display.setDisplayMode(dm);
+				return dm;
+			}
+			return null;
+		}
+		DisplayMode dm = Display.getDesktopDisplayMode();
+		System.setProperty("org.lwjgl.opengl.Window.undecorated", borderless ? "true" : "false");
+		Display.setFullscreen(false);
+		Display.setLocation(borderless ? 0 : -1, borderless ? 0 : -1);
+		Display.setResizable(!borderless);
+		Display.setDisplayMode(dm);
+		if (!borderless) {
+			Display.setFullscreen(true);
+		}
+		return dm;
 	}
 }

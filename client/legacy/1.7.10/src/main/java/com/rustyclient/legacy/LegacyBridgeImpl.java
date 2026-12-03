@@ -5,6 +5,7 @@ import com.rustyclient.RustyClient;
 import com.rustyclient.core.HudModule;
 import com.rustyclient.gui.LegacyScreen;
 import com.rustyclient.gui.RustyScreen;
+import com.rustyclient.platform.Compat;
 import com.rustyclient.platform.LegacyBridge;
 import com.rustyclient.module.Performance;
 import cpw.mods.fml.common.Loader;
@@ -101,6 +102,12 @@ public final class LegacyBridgeImpl implements LegacyBridge {
 	}
 
 	@Override
+	public boolean inGameFocus() {
+		Minecraft mc = Minecraft.getMinecraft();
+		return mc.thePlayer != null && mc.theWorld != null && mc.currentScreen == null && mc.inGameHasFocus && Display.isCreated() && Display.isActive();
+	}
+
+	@Override
 	public boolean debugOpen() {
 		return Minecraft.getMinecraft().gameSettings.showDebugInfo;
 	}
@@ -108,21 +115,14 @@ public final class LegacyBridgeImpl implements LegacyBridge {
 	@Override
 	public void refreshFullscreen() {
 		Minecraft mc = Minecraft.getMinecraft();
-		if (mc == null || !Display.isCreated() || !mc.isFullScreen()) {
+		if (mc == null || !Display.isCreated()) {
 			return;
 		}
 		try {
-			DisplayMode dm = Display.getDesktopDisplayMode();
-			boolean borderless = Performance.borderlessFullscreen();
-			System.setProperty("org.lwjgl.opengl.Window.undecorated", borderless ? "true" : "false");
-			Display.setFullscreen(false);
-			Display.setDisplayMode(dm);
-			Display.setLocation(0, 0);
-			Display.setResizable(!borderless);
-			if (!borderless) {
-				Display.setFullscreen(true);
+			DisplayMode dm = Compat.applyRefreshFullscreen(mc.isFullScreen(), Performance.borderlessFullscreen(), mc.displayWidth, mc.displayHeight);
+			if (dm != null) {
+				mc.resize(Math.max(1, dm.getWidth()), Math.max(1, dm.getHeight()));
 			}
-			mc.resize(Math.max(1, dm.getWidth()), Math.max(1, dm.getHeight()));
 		} catch (Throwable t) {
 			LOG.warn("failed refreshing fullscreen mode", t);
 		}
@@ -278,10 +278,11 @@ public final class LegacyBridgeImpl implements LegacyBridge {
 	public List<ModStatus> optimizationMods() {
 		Map<String, ModContainer> mods = Loader.instance().getIndexedModList();
 		return Arrays.asList(
+			new ModStatus("OptiFine", "Shaders and optimization", Compat.optifineVersion()),
+			mod(mods, "entityculling", "EntityCulling", "Skips hidden entities"),
 			mod(mods, "archaicfix", "ArchaicFix", "Faster rendering and fixes"),
 			mod(mods, "hodgepodge", "Hodgepodge", "Performance and bug fixes"),
 			mod(mods, "bugtorch", "BugTorch", "Entity and lighting tweaks"),
-			mod(mods, "entityculling", "EntityCulling", "Skips hidden entities"),
 			mod(mods, "unimixins", "UniMixins", "Mixin compatibility layer")
 		);
 	}

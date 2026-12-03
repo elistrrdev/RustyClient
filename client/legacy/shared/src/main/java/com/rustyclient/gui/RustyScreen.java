@@ -60,6 +60,7 @@ public final class RustyScreen implements LegacyScreen {
 	private long opened = System.nanoTime();
 	private boolean closing;
 	private long closeStart;
+	private boolean skipOpeningMenuPress = RustyClient.consumeMenuOpenedInFrame();
 	private double mouseX = -1;
 	private double mouseY = -1;
 	float scale;
@@ -532,6 +533,9 @@ public final class RustyScreen implements LegacyScreen {
 			return;
 		}
 		if (keyCode == Keyboard.KEY_ESCAPE) {
+			if (Keyboard.isRepeatEvent()) {
+				return;
+			}
 			if (page == Page.CONFIG) {
 				switchPage(lastPage == Page.CONFIG ? Page.MODULES : lastPage);
 				return;
@@ -541,6 +545,13 @@ public final class RustyScreen implements LegacyScreen {
 		}
 		ClientSettings settings = ClientSettings.get();
 		if (settings != null && Compat.keyName(keyCode).equals(settings.menuKey.get())) {
+			if (skipOpeningMenuPress) {
+				skipOpeningMenuPress = false;
+				return;
+			}
+			if (Keyboard.isRepeatEvent()) {
+				return;
+			}
 			onClose();
 			return;
 		}
@@ -550,6 +561,16 @@ public final class RustyScreen implements LegacyScreen {
 				focused = search;
 				search.type(s);
 			}
+		}
+	}
+
+	public void releaseKey(int keyCode) {
+		if (!skipOpeningMenuPress || keyCode <= 0) {
+			return;
+		}
+		ClientSettings settings = ClientSettings.get();
+		if (settings != null && Compat.keyName(keyCode).equals(settings.menuKey.get())) {
+			skipOpeningMenuPress = false;
 		}
 	}
 
