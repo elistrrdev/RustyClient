@@ -43,14 +43,13 @@ The launcher downloads these mods from FabricMC, Forge Maven and Modrinth into e
 ### Legacy Forge (1.7.10 and 1.8.9)
 
 - Minecraft Forge by MinecraftForge, LGPL-2.1 (https://github.com/MinecraftForge/MinecraftForge).
+- OptiFine by sp614x, proprietary freeware (1.7.10 and 1.8.9, https://optifine.net).
 - UniMixins by makamys, Mixed open source licenses (1.7.10, https://modrinth.com/mod/unimixins).
 - GTNHLib by GTNewHorizons, LGPL-3.0-only (1.7.10, https://modrinth.com/mod/gtnhlib).
 - ArchaicFix by embeddedt, LGPL-3.0-only (1.7.10, https://modrinth.com/mod/archaicfix).
 - Hodgepodge by mitchej123 and GTNewHorizons, LGPL-3.0-only (1.7.10, https://modrinth.com/mod/hodgepodge).
 - BugTorch by jss2a98aj, MIT License (1.7.10, https://modrinth.com/mod/bugtorch).
 - EntityCulling by tr7zw, tr7zw Protective License (1.7.10 and 1.8.9, https://modrinth.com/mod/entityculling).
-- PolyPatcher by Polyfrost and Sk1er LLC, CC-BY-NC-SA-4.0 (1.8.9, https://modrinth.com/mod/patcher).
-- Phosphor Legacy Forge by Angeline (@jellysquid) and HowardZHY, GPL-3.0-or-later (1.8.9, https://modrinth.com/mod/phosphorlegacyforge).
 - Ksyxis by VidTu, MIT License (1.8.9, https://modrinth.com/mod/ksyxis).
 
 ## Chromium Embedded Framework
@@ -87,7 +86,7 @@ Copyright (c) no1qq. Licensed under the GNU Lesser General Public License v3.0 (
 
 ## SpongePowered Mixin
 
-Copyright (c) SpongePowered (https://github.com/SpongePowered/Mixin). Licensed under the MIT License. Shaded into the legacy 1.7.10 (`0.8.7`) and 1.8.9 (`0.8.5`) Forge client jars.
+Copyright (c) SpongePowered (https://github.com/SpongePowered/Mixin). Licensed under the MIT License. Shaded into the legacy 1.7.10 (`0.8.7`) and 1.8.9 (`0.8.5`) Forge client jars, and loaded on the 1.8.9 Forge classpath as `mixin-0.8.5.jar`.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
 

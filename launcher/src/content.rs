@@ -9,9 +9,22 @@ use crate::paths;
 use crate::state::{BROWSER_AGENT, core, now_secs};
 
 pub const SUPPORTED_MAJORS: [&str; 5] = ["26.3", "26.2", "26.1", "1.8.9", "1.7.10"];
+pub const LEGACY_GROUP: &str = "1.7.10/1.8.9";
+const LAUNCHER_GROUPS: [&str; 4] = ["26.3", "26.2", "26.1", LEGACY_GROUP];
+const HORSE_UPDATE_IMAGE: &str = "https://minecraft.wiki/images/Horse_Update_Wallpaper.jpg";
+const BOUNTIFUL_UPDATE_IMAGE: &str =
+    "https://static.wikia.nocookie.net/minecraft_gamepedia/images/9/9b/The_Bountiful_Update.png/revision/latest?format=original";
 
 pub fn is_legacy(major: &str) -> bool {
     matches!(major, "1.8.9" | "1.7.10")
+}
+
+fn static_image(major: &str) -> Option<&'static str> {
+    match major {
+        "1.7.10" => Some(HORSE_UPDATE_IMAGE),
+        "1.8.9" => Some(BOUNTIFUL_UPDATE_IMAGE),
+        _ => None,
+    }
 }
 const MANIFEST_URL: &str = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json";
 const LAUNCHER_CONTENT: &str = "https://launchercontent.mojang.com";
@@ -26,6 +39,8 @@ pub struct VersionEntry {
     pub url: String,
     pub sha1: String,
     pub release_time: String,
+    #[serde(default)]
+    pub image: String,
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -72,7 +87,15 @@ pub async fn get(force: bool) -> Content {
     let _guard = FETCH_LOCK.lock().await;
     let cached = cached();
     let fresh_enough = now_secs().saturating_sub(cached.fetched) < REFRESH_AFTER;
-    let has_all = SUPPORTED_MAJORS.iter().all(|m| cached.groups.iter().any(|g| g.major == *m));
+    let has_all = LAUNCHER_GROUPS.iter().all(|m| cached.groups.iter().any(|g| g.major == *m))
+        && SUPPORTED_MAJORS
+            .iter()
+            .filter(|m| is_legacy(m))
+            .all(|m| cached.images.get(*m).map(String::as_str) == static_image(m))
+        && cached.groups.iter().find(|g| g.major == LEGACY_GROUP).is_some_and(|g| {
+            g.versions.iter().any(|v| v.id == "1.8.9" && !v.image.is_empty())
+                && g.versions.iter().any(|v| v.id == "1.7.10" && !v.image.is_empty())
+        });
     if !force && fresh_enough && has_all && !cached.groups.is_empty() && !cached.news.is_empty() {
         return cached;
     }
@@ -119,10 +142,15 @@ async fn fetch(previous: &Content) -> Option<Content> {
         .unwrap_or_default();
 
     let mut images = previous.images.clone();
+    for major in SUPPORTED_MAJORS {
+        if let Some(url) = static_image(major) {
+            images.insert(major.to_string(), url.to_string());
+        }
+    }
     let mut lookups = Vec::new();
-    for group in &groups {
-        if !images.contains_key(&group.major) {
-            lookups.push(group.major.clone());
+    for major in SUPPORTED_MAJORS {
+        if !is_legacy(major) && !images.contains_key(major) {
+            lookups.push(major.to_string());
         }
     }
     let found = futures_util::future::join_all(lookups.iter().map(|major| article_image(major))).await;
@@ -135,11 +163,25 @@ async fn fetch(previous: &Content) -> Option<Content> {
     let groups = groups
         .into_iter()
         .map(|mut group| {
-            group.image = images
-                .get(&group.major)
-                .cloned()
-                .or_else(|| patch_image(&patch_entries, &group.major))
-                .unwrap_or_default();
+            for version in &mut group.versions {
+                version.image = version_major(&version.id)
+                    .and_then(|m| images.get(&m).cloned())
+                    .or_else(|| patch_image(&patch_entries, &version.id))
+                    .unwrap_or_default();
+            }
+            group.image = if group.major == LEGACY_GROUP {
+                images
+                    .get("1.8.9")
+                    .cloned()
+                    .or_else(|| images.get("1.7.10").cloned())
+                    .unwrap_or_default()
+            } else {
+                images
+                    .get(&group.major)
+                    .cloned()
+                    .or_else(|| patch_image(&patch_entries, &group.major))
+                    .unwrap_or_default()
+            };
             group
         })
         .collect();
@@ -178,7 +220,7 @@ fn version_major(id: &str) -> Option<String> {
 }
 
 fn build_groups(manifest: &Value) -> Vec<VersionGroup> {
-    let mut groups: Vec<VersionGroup> = SUPPORTED_MAJORS
+    let mut groups: Vec<VersionGroup> = LAUNCHER_GROUPS
         .iter()
         .map(|major| VersionGroup {
             major: major.to_string(),
@@ -193,12 +235,14 @@ fn build_groups(manifest: &Value) -> Vec<VersionGroup> {
         let Some(major) = version_major(id) else {
             continue;
         };
-        if let Some(group) = groups.iter_mut().find(|g| g.major == major) {
+        let target = if is_legacy(&major) { LEGACY_GROUP } else { major.as_str() };
+        if let Some(group) = groups.iter_mut().find(|g| g.major == target) {
             group.versions.push(VersionEntry {
                 id: id.to_string(),
                 url: version["url"].as_str().unwrap_or_default().to_string(),
                 sha1: version["sha1"].as_str().unwrap_or_default().to_string(),
                 release_time: version["releaseTime"].as_str().unwrap_or_default().to_string(),
+                image: String::new(),
             });
         }
     }
@@ -232,10 +276,8 @@ pub fn major_of(id: &str) -> Option<String> {
 }
 
 async fn article_image(major: &str) -> Option<String> {
-    match major {
-        "1.7.10" => return Some("https://static.wikia.nocookie.net/minecraft/images/7/7a/1.7.2.png/revision/latest?format=original".into()),
-        "1.8.9" => return Some("https://static.wikia.nocookie.net/minecraft_gamepedia/images/9/9b/The_Bountiful_Update.png/revision/latest?format=original".into()),
-        _ => {}
+    if let Some(url) = static_image(major) {
+        return Some(url.to_string());
     }
     let slug = major.replace('.', "-");
     let url = format!("https://www.minecraft.net/en-us/article/minecraft-java-edition-{slug}");

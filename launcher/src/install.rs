@@ -13,7 +13,7 @@ use crate::client;
 use crate::config::{Settings, write_atomic};
 use crate::content::{self, VersionEntry};
 use crate::paths;
-use crate::state::Core;
+use crate::state::{BROWSER_AGENT, Core};
 use crate::win;
 
 const JAVA_RUNTIMES: &str =
@@ -37,9 +37,7 @@ const FABRIC_MODS: &[ManagedMod] = &[
 ];
 
 const FORGE_1_8_9_MODS: &[ManagedMod] = &[
-    ManagedMod { key: "patcher", project: "YknNc5nN", id: "patcher" },
     ManagedMod { key: "entityculling", project: "NNAgCjsB", id: "entityculling" },
-    ManagedMod { key: "phosphor", project: "oCBQFmrZ", id: "phosphor-lighting" },
     ManagedMod { key: "ksyxis", project: "2ecVyZ49", id: "ksyxis" },
 ];
 
@@ -51,6 +49,14 @@ const FORGE_1_7_10_MODS: &[ManagedMod] = &[
     ManagedMod { key: "bugtorch", project: "6su8A6OH", id: "bugtorch" },
     ManagedMod { key: "entityculling", project: "NNAgCjsB", id: "entityculling" },
 ];
+
+fn optifine_filename(major: &str) -> Option<&'static str> {
+    match major {
+        "1.8.9" => Some("OptiFine_1.8.9_HD_U_M5.jar"),
+        "1.7.10" => Some("OptiFine_1.7.10_HD_U_E7.jar"),
+        _ => None,
+    }
+}
 
 fn forge_version(game: &str) -> Option<&'static str> {
     match game {
@@ -312,6 +318,19 @@ pub async fn prepare(core: &Arc<Core>, entry: &VersionEntry, major: &str, settin
                 path: target.clone(),
                 sha1: lib["sha1"].as_str().map(str::to_string),
                 size: lib["size"].as_u64().unwrap_or(0),
+            });
+            classpath.push(target);
+        }
+    }
+
+    if legacy && entry.id == "1.8.9" && seen.insert("org.spongepowered:mixin".into()) {
+        if let Some(path) = maven_path("org.spongepowered:mixin:0.8.5") {
+            let target = paths::libraries().join(&path);
+            downloads.push(Download {
+                url: format!("https://repo.spongepowered.org/repository/maven-public/{path}"),
+                path: target.clone(),
+                sha1: Some("9d1c0c3a304ae6697ecd477218fa61b850bf57fc".into()),
+                size: 1_089_277,
             });
             classpath.push(target);
         }
@@ -824,6 +843,31 @@ fn remove_duplicates(mods: &Path, kept: &[(&'static str, String)]) {
     }
 }
 
+async fn retire_removed_managed(major: &str, mods: &Path, record: &mut Value, active_keys: &[&str]) {
+    let Some(map) = record.as_object_mut() else {
+        return;
+    };
+    let stale: Vec<String> = map
+        .keys()
+        .filter(|key| !active_keys.contains(&key.as_str()))
+        .cloned()
+        .collect();
+    for key in stale {
+        if let Some(entry) = map.remove(&key) {
+            if let Some(file) = entry["file"].as_str() {
+                if crate::mods::safe_file_name(file) {
+                    let _ = tokio::fs::remove_file(mods.join(file)).await;
+                    let _ = tokio::fs::remove_file(mods.join(format!("{file}.disabled"))).await;
+                }
+            }
+        }
+        if key == "patcher" {
+            let _ = tokio::fs::remove_dir_all(paths::instance(major).join("OneConfig")).await;
+            let _ = tokio::fs::remove_dir_all(mods.join("OneConfig")).await;
+        }
+    }
+}
+
 async fn sync_managed_mods(core: &Core, game: &str, major: &str) {
     let mods = paths::mods(major);
     let record_path = managed_file(major);
@@ -833,16 +877,132 @@ async fn sync_managed_mods(core: &Core, game: &str, major: &str) {
         "1.7.10" => ("forge", FORGE_1_7_10_MODS),
         _ => ("fabric", FABRIC_MODS),
     };
+    let of_file = optifine_filename(major);
+    let mut active_keys: Vec<&'static str> = list.iter().map(|m| m.key).collect();
+    if of_file.is_some() {
+        active_keys.push("optifine");
+    }
+    retire_removed_managed(major, &mods, &mut record, &active_keys).await;
+
     let mut kept: Vec<(&'static str, String)> = Vec::new();
     for managed in list {
         if let Some(file) = sync_managed(core, game, loader, &mods, &mut record, managed).await {
             kept.push((managed.id, file));
         }
     }
+    if let Some(filename) = of_file {
+        if let Some(file) = sync_optifine(core, game, &mods, &mut record, filename).await {
+            kept.push(("optifine", file));
+        }
+    }
     if let Ok(bytes) = serde_json::to_vec_pretty(&record) {
         let _ = write_atomic(&record_path, &bytes);
     }
     let _ = tokio::task::spawn_blocking(move || remove_duplicates(&mods, &kept)).await;
+}
+
+fn valid_optifine_jar(bytes: &[u8]) -> bool {
+    if bytes.len() < 100_000 || &bytes[..2] != b"PK" {
+        return false;
+    }
+    let cursor = std::io::Cursor::new(bytes);
+    let Ok(mut archive) = zip::ZipArchive::new(cursor) else {
+        return false;
+    };
+    archive.by_name("optifine/OptiFineForgeTweaker.class").is_ok()
+}
+
+async fn sync_optifine(core: &Core, game: &str, mods: &Path, record: &mut Value, filename: &str) -> Option<String> {
+    let current_file = record["optifine"]["file"].as_str().map(str::to_string);
+    let current_game = record["optifine"]["game"].as_str().map(str::to_string);
+
+    if let Some(file) = &current_file {
+        let disabled = mods.join(format!("{file}.disabled"));
+        if disabled.exists() {
+            let _ = tokio::fs::rename(&disabled, mods.join(file)).await;
+        }
+    }
+    let keep_current = || current_file.clone().filter(|file| mods.join(file).exists());
+
+    let target = mods.join(filename);
+    if current_file.as_deref() == Some(filename) && current_game.as_deref() == Some(game) && target.exists() {
+        return Some(filename.to_string());
+    }
+
+    let adload_url = format!("https://optifine.net/adloadx?f={filename}");
+    let Ok(page) = core
+        .http
+        .get(&adload_url)
+        .header("User-Agent", BROWSER_AGENT)
+        .send()
+        .await
+    else {
+        return keep_current();
+    };
+    if !page.status().is_success() {
+        return keep_current();
+    }
+    let cookies: String = page
+        .headers()
+        .get_all(reqwest::header::SET_COOKIE)
+        .iter()
+        .filter_map(|v| v.to_str().ok())
+        .filter_map(|v| v.split(';').next())
+        .collect::<Vec<_>>()
+        .join("; ");
+    let Ok(html) = page.text().await else {
+        return keep_current();
+    };
+    let Some(start) = html.find("downloadx?") else {
+        return keep_current();
+    };
+    let rest = &html[start..];
+    let Some(end) = rest.find(['\'', '"', '<', ' ']) else {
+        return keep_current();
+    };
+    let href = rest[..end].replace("&amp;", "&");
+    let download_url = format!("https://optifine.net/{href}");
+    let mut request = core
+        .http
+        .get(&download_url)
+        .header("User-Agent", BROWSER_AGENT)
+        .header("Referer", &adload_url);
+    if !cookies.is_empty() {
+        request = request.header("Cookie", &cookies);
+    }
+    let Ok(response) = request.send().await else {
+        return keep_current();
+    };
+    if !response.status().is_success() {
+        return keep_current();
+    }
+    let Ok(bytes) = response.bytes().await else {
+        return keep_current();
+    };
+    let bytes = bytes.to_vec();
+    let verified = tokio::task::spawn_blocking(move || {
+        if valid_optifine_jar(&bytes) {
+            Some(bytes)
+        } else {
+            None
+        }
+    })
+    .await
+    .ok()
+    .flatten();
+    let Some(bytes) = verified else {
+        return keep_current();
+    };
+    if write_atomic(&target, &bytes).is_err() {
+        return keep_current();
+    }
+    if let Some(old) = &current_file {
+        if old != filename {
+            let _ = tokio::fs::remove_file(mods.join(old)).await;
+        }
+    }
+    record["optifine"] = json!({ "file": filename, "game": game });
+    Some(filename.to_string())
 }
 
 async fn sync_managed(core: &Core, game: &str, loader: &str, mods: &Path, record: &mut Value, managed: &ManagedMod) -> Option<String> {

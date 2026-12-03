@@ -85,6 +85,9 @@ impl Settings {
             self.client_id = uuid::Uuid::new_v4().simple().to_string();
         }
         self.jvm_args = self.jvm_args.replace(['\r', '\n'], " ");
+        if self.selected_major == "1.8.9" || self.selected_major == "1.7.10" {
+            self.selected_major = crate::content::LEGACY_GROUP.into();
+        }
         if !is_language_code(&self.language) {
             self.language.clear();
         }

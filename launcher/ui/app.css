@@ -865,13 +865,20 @@ svg {
 .tile-label {
   position: absolute;
   inset: 0;
+  padding: 0 8px;
   display: grid;
   place-items: center;
+  text-align: center;
   font-family: var(--sans);
   font-size: 15px;
   font-weight: 700;
   color: #fff;
   text-shadow: 0 1px 6px rgba(0, 0, 0, .6);
+}
+
+.tile-label.compact {
+  font-size: 13.5px;
+  letter-spacing: -0.02em;
 }
 
 .section-head {
@@ -1481,6 +1488,7 @@ svg {
   align-items: center;
   gap: 7px;
   flex-shrink: 0;
+  cursor: pointer;
   transition: background .15s var(--ease), color .15s var(--ease);
 }
 

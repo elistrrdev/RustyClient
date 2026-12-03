@@ -134,6 +134,28 @@ function selectedVersion() {
   return group.versions.some((v) => v.id === chosen) ? chosen : group.versions[0]?.id || null;
 }
 
+function selectedVersionEntry() {
+  const group = selectedGroup();
+  const id = selectedVersion();
+  return group?.versions?.find((v) => v.id === id) || null;
+}
+
+function selectedInstance() {
+  const group = selectedGroup();
+  if (!group) return "";
+  return group.major === "1.7.10/1.8.9" ? selectedVersion() || "1.8.9" : group.major;
+}
+
+function isLegacyInstance(major) {
+  return major === "1.8.9" || major === "1.7.10";
+}
+
+function groupTileImage(group) {
+  const chosen = state.settings?.selectedVersions?.[group.major];
+  const match = group.versions?.find((v) => v.id === chosen) || group.versions?.[0];
+  return match?.image || group.image || "";
+}
+
 function activeAccount() {
   const list = state.accounts.list || [];
   return list.find((a) => a.uuid === state.accounts.active) || list[0] || null;
@@ -192,7 +214,7 @@ function renderWindowButtons() {
 let heroUrl = null;
 function renderHero() {
   const group = selectedGroup();
-  const url = group?.image || "";
+  const url = selectedVersionEntry()?.image || group?.image || "";
   if (url === heroUrl) return;
   heroUrl = url;
   const media = $("#hero-media");
@@ -224,12 +246,14 @@ function renderTiles() {
     return;
   }
   const current = selectedGroup()?.major;
-  const key = list.map((g) => g.major + g.image).join("|");
+  const tiled = list.map((g) => ({ group: g, image: groupTileImage(g) }));
+  const key = tiled.map((t) => t.group.major + t.image).join("|");
   if (host.dataset.key !== key) {
     host.dataset.key = key;
-    host.innerHTML = list
+    host.innerHTML = tiled
       .map(
-        (g) => `<button class="tile" data-major="${esc(g.major)}">${g.image ? `<img src="${esc(g.image)}" alt="" draggable="false">` : ""}<span class="tile-label">${esc(g.major)}</span></button>`
+        ({ group: g, image }) =>
+          `<button class="tile" data-major="${esc(g.major)}">${image ? `<img src="${esc(image)}" alt="" draggable="false">` : ""}<span class="tile-label${g.major.length > 6 ? " compact" : ""}">${esc(g.major)}</span></button>`
       )
       .join("");
     $$("img", host).forEach(fadeImage);
@@ -839,15 +863,11 @@ async function renderAbout() {
     return;
   }
   state.aboutBuild = info.build;
-  const major = group?.major || "";
+  const major = selectedInstance() || "";
   const loaderCards = info.legacy
     ? `
     ${dependencyCard(brand("forge.svg"), "Minecraft Forge", `Forge for ${info.minecraft || "the selected version"}`, info.forgeLoader)}
-    ${
-      major === "1.7.10"
-        ? dependencyCard(brand("forge.svg"), "UniMixins", "Mixin loader and compatibility layer", info.coreMod)
-        : dependencyCard(brand("forge.svg"), "PolyPatcher", "Bug fixes and optimization patches", info.coreMod)
-    }`
+    ${dependencyCard(brand("forge.svg"), "OptiFine", "Installed and updated on every launch", info.optifine)}`
     : `
     ${dependencyCard(brand("fabric.png", "pixel"), "Fabric Loader", `Latest stable for ${info.minecraft || "the selected version"}`, info.fabricLoader)}
     ${dependencyCard(brand("fabric.png", "pixel"), "Fabric API", "Installed and updated on every launch", info.fabricApi)}`;
@@ -1013,6 +1033,11 @@ async function poll() {
 function ensureSelection() {
   const list = groups();
   if (!list.length || !state.settings) return;
+  if (state.settings.selectedMajor === "1.8.9" || state.settings.selectedMajor === "1.7.10") {
+    state.settings.selectedMajor = "1.7.10/1.8.9";
+    saveSettings();
+    return;
+  }
   if (!list.some((g) => g.major === state.settings.selectedMajor)) {
     state.settings.selectedMajor = list[0].major;
     saveSettings();
@@ -1054,6 +1079,8 @@ function selectVersion(version) {
   state.settings.selectedVersions = { ...(state.settings.selectedVersions || {}), [group.major]: version };
   saveSettings();
   renderVersionPicker();
+  renderHero();
+  renderTiles();
 }
 
 async function startLogin() {
@@ -1101,16 +1128,17 @@ async function launch() {
 
 let modsMajor = null;
 async function openMods() {
-  const group = selectedGroup();
-  if (!group) {
+  const major = selectedInstance();
+  if (!major) {
     toast("The version list is still loading.", "error");
     return;
   }
-  modsMajor = group.major;
+  modsMajor = major;
+  const legacy = isLegacyInstance(modsMajor);
   openModal(
     `<div class="modal-head">
-      <h3>Mods</h3><span class="badge">${esc(group.major)}</span><span class="spacer"></span>
-      <label class="chip-button accent">${icon("plus", 14)}Add mods<input type="file" id="mod-input" accept=".jar" multiple hidden></label>
+      <h3>${legacy ? "Forge Mods" : "Mods"}</h3><span class="badge">${esc(modsMajor)}</span><span class="spacer"></span>
+      <button class="chip-button accent" type="button" id="mods-add">${icon("plus", 14)}Add mods</button><input type="file" id="mod-input" accept=".jar" multiple hidden>
       <button class="chip-button" data-open="mods">${icon("folder-open", 14)}Folder</button>
       <button class="icon-button" data-action="close-modal" aria-label="Close">${icon("x", 16)}</button>
     </div>
@@ -1134,7 +1162,12 @@ function renderMods(mods) {
   if (!body) return;
   modsKey = JSON.stringify(mods);
   if (!mods.length) {
-    body.innerHTML = `<div class="empty"><div class="modal-icon">${icon("package", 24)}</div><strong>No mods installed yet</strong><span>Drop .jar files here or use Add mods. Fabric API is installed for you on launch.</span></div>`;
+    const legacy = isLegacyInstance(modsMajor);
+    const title = legacy ? "No Forge mods installed yet" : "No mods installed yet";
+    const hint = legacy
+      ? "Drop Forge .jar files here or use Add mods. OptiFine and performance mods are installed for you on launch."
+      : "Drop .jar files here or use Add mods. Fabric API is installed for you on launch.";
+    body.innerHTML = `<div class="empty"><div class="modal-icon">${icon("package", 24)}</div><strong>${title}</strong><span>${hint}</span></div>`;
     return;
   }
   body.innerHTML = mods
@@ -1178,6 +1211,7 @@ async function uploadMods(files) {
     toast("Only .jar files can be installed as mods.", "error");
     return;
   }
+  let installed = 0;
   for (const file of jars) {
     try {
       const data = await api(`/mods/upload?major=${encodeURIComponent(modsMajor)}&name=${encodeURIComponent(file.name)}`, {
@@ -1185,15 +1219,18 @@ async function uploadMods(files) {
         raw: await file.arrayBuffer(),
       });
       renderMods(data.mods);
+      installed++;
     } catch (error) {
       toast(error.message, "error");
     }
   }
-  toast(jars.length === 1 ? `Installed ${jars[0].name}` : `Installed ${jars.length} mods`, "success");
+  if (installed > 0) {
+    toast(installed === 1 && jars.length === 1 ? `Installed ${jars[0].name}` : `Installed ${installed} ${installed === 1 ? "mod" : "mods"}`, "success");
+  }
 }
 
 async function openFolder(folder, extra = {}) {
-  let major = selectedGroup()?.major || state.game.major;
+  let major = selectedInstance() || state.game.major;
   if (state.modal === "mods" && modsMajor) major = modsMajor;
   if (state.modal === "crash" && state.game.major) major = state.game.major;
   try {
@@ -1419,6 +1456,11 @@ function bindEvents() {
     if (pickerButton) {
       if (colorPicker) closeColorPicker();
       else openColorPicker(pickerButton);
+      return;
+    }
+
+    if (target.closest("#mods-add")) {
+      $("#mod-input")?.click();
       return;
     }
 

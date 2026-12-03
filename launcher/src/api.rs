@@ -183,23 +183,15 @@ fn fabric_api_version(major: &str) -> Option<String> {
     )
 }
 
-fn legacy_core_version(major: &str) -> Option<String> {
+fn optifine_version(major: &str) -> Option<String> {
     let bytes = std::fs::read(paths::instance(major).join(".rustyclient").join("managed.json")).ok()?;
     let record: Value = serde_json::from_slice(&bytes).ok()?;
-    match major {
-        "1.7.10" => record["unimixins"]["file"].as_str().map(|f| {
-            f.trim_start_matches("+unimixins-all-1.7.10-")
-                .trim_start_matches("unimixins-all-1.7.10-")
-                .trim_end_matches(".jar")
-                .to_string()
-        }),
-        "1.8.9" => record["patcher"]["file"].as_str().map(|f| {
-            f.trim_start_matches("PolyPatcher-1.8.9-forge-")
-                .trim_end_matches(".jar")
-                .to_string()
-        }),
-        _ => None,
-    }
+    let file = record["optifine"]["file"].as_str()?;
+    Some(
+        file.trim_start_matches(&format!("OptiFine_{major}_"))
+            .trim_end_matches(".jar")
+            .replace('_', " "),
+    )
 }
 
 fn about(request: &Incoming) -> Reply {
@@ -228,7 +220,7 @@ fn about(request: &Incoming) -> Reply {
         "fabricLoader": (!legacy).then(|| major.as_ref().and_then(|_| fabric_loader_version(&version))).flatten(),
         "fabricApi": (!legacy).then(|| major.as_deref().and_then(fabric_api_version)).flatten(),
         "forgeLoader": legacy.then(|| forge_loader_version(&version)).flatten(),
-        "coreMod": legacy.then(|| major.as_deref().and_then(legacy_core_version)).flatten(),
+        "optifine": legacy.then(|| major.as_deref().and_then(optifine_version)).flatten(),
     }))
 }
 

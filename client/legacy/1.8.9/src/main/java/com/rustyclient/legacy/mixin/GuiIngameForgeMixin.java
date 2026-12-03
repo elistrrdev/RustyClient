@@ -9,12 +9,12 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(value = GuiIngameForge.class, remap = false)
+@Mixin(GuiIngameForge.class)
 public abstract class GuiIngameForgeMixin {
-	@Shadow
+	@Shadow(remap = false)
 	public static boolean renderObjective;
 
-	@Inject(method = "renderGameOverlay", at = @At("HEAD"))
+	@Inject(method = "renderGameOverlay(F)V", at = @At("HEAD"))
 	private void rustyclient$toggleScoreboard(float partialTicks, CallbackInfo ci) {
 		renderObjective = !Modules.on(VanillaHuds.ScoreboardHud.class);
 	}

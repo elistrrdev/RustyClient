@@ -82,7 +82,32 @@ fn read_metadata(path: &Path) -> Option<ModMetadata> {
             icon,
         });
     }
-    let info = read_json_entry(&mut archive, "mcmod.info")?;
+    let Some(info) = read_json_entry(&mut archive, "mcmod.info") else {
+        if archive.by_name("optifine/OptiFineForgeTweaker.class").is_ok() {
+            let line = archive
+                .by_name("changelog.txt")
+                .ok()
+                .and_then(|mut entry| {
+                    let mut text = String::new();
+                    entry.read_to_string(&mut text).ok()?;
+                    text.lines().next().map(str::trim).map(str::to_string)
+                })
+                .unwrap_or_default();
+            let version = line
+                .strip_prefix("OptiFine ")
+                .and_then(|rest| rest.split_once('_').map(|(_, ed)| ed).or(Some(rest)))
+                .map(|v| v.replace('_', " "))
+                .filter(|v| !v.is_empty());
+            return Some(ModMetadata {
+                id: Some("optifine".into()),
+                name: Some("OptiFine".into()),
+                version,
+                description: Some("Performance, shaders, and visual customization.".into()),
+                icon: None,
+            });
+        }
+        return None;
+    };
     let list = info
         .as_array()
         .or_else(|| info["modList"].as_array())?;
