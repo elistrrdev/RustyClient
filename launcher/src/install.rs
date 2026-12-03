@@ -27,7 +27,7 @@ struct ManagedMod {
     id: &'static str,
 }
 
-const MANAGED_MODS: &[ManagedMod] = &[
+const FABRIC_MODS: &[ManagedMod] = &[
     ManagedMod { key: "fabricApi", project: "P7dR8mSH", id: "fabric-api" },
     ManagedMod { key: "sodium", project: "AANobbMI", id: "sodium" },
     ManagedMod { key: "lithium", project: "gvQqBUqZ", id: "lithium" },
@@ -35,6 +35,31 @@ const MANAGED_MODS: &[ManagedMod] = &[
     ManagedMod { key: "immediatelyfast", project: "5ZwdcRci", id: "immediatelyfast" },
     ManagedMod { key: "entityculling", project: "NNAgCjsB", id: "entityculling" },
 ];
+
+const FORGE_1_8_9_MODS: &[ManagedMod] = &[
+    ManagedMod { key: "patcher", project: "YknNc5nN", id: "patcher" },
+    ManagedMod { key: "entityculling", project: "NNAgCjsB", id: "entityculling" },
+    ManagedMod { key: "phosphor", project: "oCBQFmrZ", id: "phosphor-lighting" },
+    ManagedMod { key: "ksyxis", project: "2ecVyZ49", id: "ksyxis" },
+];
+
+const FORGE_1_7_10_MODS: &[ManagedMod] = &[
+    ManagedMod { key: "unimixins", project: "ghjoiQAl", id: "unimixins" },
+    ManagedMod { key: "gtnhlib", project: "vTvnv7qp", id: "gtnhlib" },
+    ManagedMod { key: "archaicfix", project: "xTJanN3v", id: "archaicfix" },
+    ManagedMod { key: "hodgepodge", project: "6QQe8Ldy", id: "hodgepodge" },
+    ManagedMod { key: "bugtorch", project: "6su8A6OH", id: "bugtorch" },
+    ManagedMod { key: "entityculling", project: "NNAgCjsB", id: "entityculling" },
+];
+
+fn forge_version(game: &str) -> Option<&'static str> {
+    match game {
+        "1.7.10" => Some("10.13.4.1614"),
+        "1.8.9" => Some("11.15.1.2318"),
+        _ => None,
+    }
+}
+
 const RUNTIME_MARKER: &str = "v2";
 
 #[derive(Clone, Debug)]
@@ -48,6 +73,8 @@ pub struct Download {
 pub struct Prepared {
     pub version: Value,
     pub fabric: Option<Value>,
+    pub forge: Option<Value>,
+    pub legacy: bool,
     pub classpath: Vec<PathBuf>,
     pub java: PathBuf,
     pub natives_dir: PathBuf,
@@ -244,24 +271,40 @@ pub async fn prepare(core: &Arc<Core>, entry: &VersionEntry, major: &str, settin
     let features = Features {
         custom_resolution: settings.custom_resolution,
     };
+    let legacy = content::is_legacy(major);
     let mut downloads: Vec<Download> = Vec::new();
     let mut classpath: Vec<PathBuf> = Vec::new();
     let mut seen: HashSet<String> = HashSet::new();
+    let mut extracts: Vec<(PathBuf, Vec<String>)> = Vec::new();
 
-    core.set_task("Preparing", "Resolving Fabric", 0.02);
-    let fabric = fabric_profile(core, &entry.id).await;
-    if let Some(profile) = &fabric {
+    let (fabric, forge) = if legacy {
+        core.set_task("Preparing", "Resolving Forge", 0.02);
+        (None, forge_profile(core, &entry.id).await)
+    } else {
+        core.set_task("Preparing", "Resolving Fabric", 0.02);
+        (fabric_profile(core, &entry.id).await, None)
+    };
+
+    let default_loader_repo = if legacy {
+        "https://libraries.minecraft.net/"
+    } else {
+        "https://maven.fabricmc.net/"
+    };
+    if let Some(profile) = fabric.as_ref().or(forge.as_ref()) {
         for lib in profile["libraries"].as_array().into_iter().flatten() {
             let Some(name) = lib["name"].as_str() else {
                 continue;
             };
+            if !rules_allow(&lib["rules"], &features) || foreign_native(name) {
+                continue;
+            }
             if !seen.insert(library_key(name)) {
                 continue;
             }
             let Some(path) = maven_path(name) else {
                 continue;
             };
-            let base = lib["url"].as_str().unwrap_or("https://maven.fabricmc.net/");
+            let base = lib["url"].as_str().unwrap_or(default_loader_repo);
             let base = if base.ends_with('/') { base.to_string() } else { format!("{base}/") };
             let target = paths::libraries().join(&path);
             downloads.push(Download {
@@ -280,6 +323,35 @@ pub async fn prepare(core: &Arc<Core>, entry: &VersionEntry, major: &str, settin
         };
         if !rules_allow(&lib["rules"], &features) || foreign_native(name) {
             continue;
+        }
+        if let Some(native_pattern) = lib["natives"]["windows"].as_str() {
+            let classifier = native_pattern.replace("${arch}", "64");
+            let native_art = &lib["downloads"]["classifiers"][&classifier];
+            if native_art.is_object() {
+                let path = native_art["path"]
+                    .as_str()
+                    .map(str::to_string)
+                    .or_else(|| maven_path(&format!("{name}:{classifier}")))
+                    .unwrap_or_default();
+                let url = native_art["url"].as_str().unwrap_or_default().to_string();
+                if !path.is_empty() && !url.is_empty() {
+                    let target = paths::libraries().join(&path);
+                    downloads.push(Download {
+                        url,
+                        path: target.clone(),
+                        sha1: native_art["sha1"].as_str().map(str::to_string),
+                        size: native_art["size"].as_u64().unwrap_or(0),
+                    });
+                    let excludes: Vec<String> = lib["extract"]["exclude"]
+                        .as_array()
+                        .map(|arr| arr.iter().filter_map(Value::as_str).map(str::to_string).collect())
+                        .unwrap_or_else(|| vec!["META-INF/".to_string()]);
+                    extracts.push((target, excludes));
+                }
+            }
+            if !lib["downloads"]["artifact"].is_object() {
+                continue;
+            }
         }
         if !seen.insert(library_key(name)) {
             continue;
@@ -411,11 +483,20 @@ pub async fn prepare(core: &Arc<Core>, entry: &VersionEntry, major: &str, settin
     for sub in ["java", "jna", "lwjgl", "netty"] {
         let _ = tokio::fs::create_dir_all(natives_dir.join(sub)).await;
     }
+    if !extracts.is_empty() {
+        let natives_clone = natives_dir.clone();
+        tokio::task::spawn_blocking(move || extract_natives(&natives_clone, &extracts))
+            .await
+            .map_err(|_| "Could not extract the game natives.".to_string())??;
+    }
 
     let game_dir = paths::instance(major);
     let _ = tokio::fs::create_dir_all(game_dir.join("mods")).await;
 
-    if fabric.is_none() {
+    if legacy && forge.is_none() {
+        return Err("Forge could not be loaded for this version. Check your internet connection and try again.".into());
+    }
+    if !legacy && fabric.is_none() {
         return Err("Fabric could not be loaded for this version. Check your internet connection and try again.".into());
     }
     core.set_task("Preparing", "Updating mods", 0.98);
@@ -429,6 +510,8 @@ pub async fn prepare(core: &Arc<Core>, entry: &VersionEntry, major: &str, settin
     Ok(Prepared {
         version,
         fabric,
+        forge,
+        legacy,
         classpath,
         java,
         natives_dir,
@@ -519,6 +602,65 @@ async fn fabric_profile(core: &Core, game: &str) -> Option<Value> {
         }
         _ => read_json(&cache).await,
     }
+}
+
+async fn forge_profile(core: &Core, game: &str) -> Option<Value> {
+    let forge = forge_version(game)?;
+    let cache = paths::meta().join("forge").join(format!("{game}.json"));
+    let url = format!("https://meta.prismlauncher.org/v1/net.minecraftforge/{forge}.json");
+    match fetch_json(core, &url).await {
+        Ok(profile) if profile["mainClass"].is_string() && profile["libraries"].is_array() => {
+            if let Ok(bytes) = serde_json::to_vec(&profile) {
+                let _ = write_atomic(&cache, &bytes);
+            }
+            Some(profile)
+        }
+        _ => read_json(&cache).await,
+    }
+}
+
+fn extract_natives(dir: &Path, archives: &[(PathBuf, Vec<String>)]) -> Result<(), String> {
+    for (archive_path, excludes) in archives {
+        let Ok(file) = std::fs::File::open(archive_path) else {
+            continue;
+        };
+        let Ok(mut archive) = zip::ZipArchive::new(file) else {
+            continue;
+        };
+        for index in 0..archive.len() {
+            let Ok(mut entry) = archive.by_index(index) else {
+                continue;
+            };
+            if entry.is_dir() {
+                continue;
+            }
+            let Ok(raw) = entry.name() else {
+                continue;
+            };
+            let raw_name = raw.replace('\\', "/");
+            if excludes.iter().any(|prefix| raw_name.starts_with(prefix.as_str())) {
+                continue;
+            }
+            let Some(enclosed) = entry.enclosed_name().map(PathBuf::from) else {
+                continue;
+            };
+            let target = dir.join(enclosed);
+            if let Ok(meta) = std::fs::metadata(&target) {
+                if meta.len() == entry.size() {
+                    continue;
+                }
+            }
+            if let Some(parent) = target.parent() {
+                let _ = std::fs::create_dir_all(parent);
+            }
+            let mut bytes = Vec::with_capacity(entry.size() as usize);
+            if std::io::Read::read_to_end(&mut entry, &mut bytes).is_err() {
+                return Err(format!("Could not extract native library {}", target.display()));
+            }
+            let _ = std::fs::write(&target, &bytes);
+        }
+    }
+    Ok(())
 }
 
 async fn download_all(core: &Arc<Core>, items: Vec<Download>) -> Result<(), String> {
@@ -686,9 +828,14 @@ async fn sync_managed_mods(core: &Core, game: &str, major: &str) {
     let mods = paths::mods(major);
     let record_path = managed_file(major);
     let mut record = read_json(&record_path).await.unwrap_or_else(|| json!({}));
+    let (loader, list) = match major {
+        "1.8.9" => ("forge", FORGE_1_8_9_MODS),
+        "1.7.10" => ("forge", FORGE_1_7_10_MODS),
+        _ => ("fabric", FABRIC_MODS),
+    };
     let mut kept: Vec<(&'static str, String)> = Vec::new();
-    for managed in MANAGED_MODS {
-        if let Some(file) = sync_managed(core, game, &mods, &mut record, managed).await {
+    for managed in list {
+        if let Some(file) = sync_managed(core, game, loader, &mods, &mut record, managed).await {
             kept.push((managed.id, file));
         }
     }
@@ -698,7 +845,7 @@ async fn sync_managed_mods(core: &Core, game: &str, major: &str) {
     let _ = tokio::task::spawn_blocking(move || remove_duplicates(&mods, &kept)).await;
 }
 
-async fn sync_managed(core: &Core, game: &str, mods: &Path, record: &mut Value, managed: &ManagedMod) -> Option<String> {
+async fn sync_managed(core: &Core, game: &str, loader: &str, mods: &Path, record: &mut Value, managed: &ManagedMod) -> Option<String> {
     let current_file = record[managed.key]["file"].as_str().map(str::to_string);
     let current_game = record[managed.key]["game"].as_str().map(str::to_string);
 
@@ -713,7 +860,7 @@ async fn sync_managed(core: &Core, game: &str, mods: &Path, record: &mut Value, 
     let query = format!(
         "{MODRINTH}/project/{}/version?loaders={}&game_versions={}",
         managed.project,
-        urlencode("[\"fabric\"]"),
+        urlencode(&format!("[\"{loader}\"]")),
         urlencode(&format!("[\"{game}\"]"))
     );
     let Ok(versions) = fetch_json(core, &query).await else {

@@ -34,29 +34,69 @@ pub fn safe_file_name(file: &str) -> bool {
     valid_file(file)
 }
 
-pub fn mod_id(path: &Path) -> Option<String> {
-    read_metadata(path)?["id"].as_str().map(str::to_string)
+struct ModMetadata {
+    id: Option<String>,
+    name: Option<String>,
+    version: Option<String>,
+    description: Option<String>,
+    icon: Option<String>,
 }
 
-fn read_metadata(path: &Path) -> Option<Value> {
-    let file = std::fs::File::open(path).ok()?;
-    let mut archive = zip::ZipArchive::new(file).ok()?;
-    let mut entry = archive.by_name("fabric.mod.json").ok()?;
+pub fn mod_id(path: &Path) -> Option<String> {
+    read_metadata(path)?.id
+}
+
+fn read_json_entry(archive: &mut zip::ZipArchive<std::fs::File>, name: &str) -> Option<Value> {
+    let mut entry = archive.by_name(name).ok()?;
     let mut text = String::new();
     entry.read_to_string(&mut text).ok()?;
     let cleaned: String = text.chars().map(|c| if c == '\n' || c == '\r' || c == '\t' { ' ' } else { c }).collect();
     serde_json::from_str(&cleaned).ok()
 }
 
-fn icon_path(meta: &Value) -> Option<String> {
-    match &meta["icon"] {
-        Value::String(path) => Some(path.clone()),
-        Value::Object(sizes) => sizes
-            .iter()
-            .max_by_key(|(size, _)| size.parse::<u32>().unwrap_or(0))
-            .and_then(|(_, path)| path.as_str().map(str::to_string)),
-        _ => None,
+fn non_empty(value: &Value) -> Option<String> {
+    value
+        .as_str()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_string)
+}
+
+fn read_metadata(path: &Path) -> Option<ModMetadata> {
+    let file = std::fs::File::open(path).ok()?;
+    let mut archive = zip::ZipArchive::new(file).ok()?;
+    if let Some(meta) = read_json_entry(&mut archive, "fabric.mod.json") {
+        let icon = match &meta["icon"] {
+            Value::String(path) => (!path.trim().is_empty()).then(|| path.clone()),
+            Value::Object(sizes) => sizes
+                .iter()
+                .max_by_key(|(size, _)| size.parse::<u32>().unwrap_or(0))
+                .and_then(|(_, path)| non_empty(path)),
+            _ => None,
+        };
+        return Some(ModMetadata {
+            id: non_empty(&meta["id"]),
+            name: non_empty(&meta["name"]),
+            version: non_empty(&meta["version"]),
+            description: non_empty(&meta["description"]),
+            icon,
+        });
     }
+    let info = read_json_entry(&mut archive, "mcmod.info")?;
+    let list = info
+        .as_array()
+        .or_else(|| info["modList"].as_array())?;
+    let entry = list
+        .iter()
+        .find(|item| item["parent"].as_str().map(str::trim).unwrap_or_default().is_empty())
+        .or_else(|| list.first())?;
+    Some(ModMetadata {
+        id: non_empty(&entry["modid"]).or_else(|| non_empty(&entry["modId"])),
+        name: non_empty(&entry["name"]),
+        version: non_empty(&entry["version"]),
+        description: non_empty(&entry["description"]),
+        icon: non_empty(&entry["logoFile"]),
+    })
 }
 
 fn managed_files(major: &str) -> Vec<String> {
@@ -85,24 +125,20 @@ pub fn list(major: &str) -> Vec<ModInfo> {
             }
             let meta = read_metadata(&entry.path());
             let fallback = base_name(&file).trim_end_matches(".jar").to_string();
-            let name = meta
-                .as_ref()
-                .and_then(|m| m["name"].as_str())
-                .map(str::to_string)
-                .unwrap_or(fallback);
+            let name = meta.as_ref().and_then(|m| m.name.clone()).unwrap_or(fallback);
             Some(ModInfo {
                 enabled: !file.ends_with(".disabled"),
                 managed: managed.iter().any(|m| m == base_name(&file)),
                 name,
-                version: meta.as_ref().and_then(|m| m["version"].as_str()).unwrap_or_default().to_string(),
+                version: meta.as_ref().and_then(|m| m.version.clone()).unwrap_or_default(),
                 description: meta
                     .as_ref()
-                    .and_then(|m| m["description"].as_str())
+                    .and_then(|m| m.description.clone())
                     .unwrap_or_default()
                     .chars()
                     .take(160)
                     .collect(),
-                icon: meta.as_ref().and_then(icon_path).is_some(),
+                icon: meta.as_ref().and_then(|m| m.icon.as_ref()).is_some(),
                 size: entry.metadata().map(|m| m.len()).unwrap_or(0),
                 file,
             })
@@ -119,7 +155,7 @@ fn mod_path(major: &str, file: &str) -> Option<PathBuf> {
 pub fn icon(major: &str, file: &str) -> Option<Vec<u8>> {
     let path = mod_path(major, file)?;
     let meta = read_metadata(&path)?;
-    let icon = icon_path(&meta)?;
+    let icon = meta.icon?;
     let reader = std::fs::File::open(&path).ok()?;
     let mut archive = zip::ZipArchive::new(reader).ok()?;
     let mut entry = archive.by_name(icon.trim_start_matches('/')).ok()?;

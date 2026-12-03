@@ -4,12 +4,12 @@
 
 Copyright 2021 The Outfit Project Authors. Licensed under the SIL Open Font License 1.1.
 Bundled as `launcher/ui/fonts/outfit.woff2`.
-The in-game client bundles static instances `client/src/main/resources/assets/rustyclient/font/outfit-medium.ttf`, `outfit-semibold.ttf` and `outfit-bold.ttf` (weights 500, 600 and 700), made with the fontTools instancer from the Google Fonts variable font.
+The in-game clients bundle static instances `client/src/main/resources/assets/rustyclient/font/outfit-medium.ttf`, `outfit-semibold.ttf` and `outfit-bold.ttf` (and matching copies under `legacy/shared/src/main/resources/assets/rustyclient/font/`, weights 500, 600 and 700), made with the fontTools instancer from the Google Fonts variable font.
 
 ## Lucide icons
 
 Copyright (c) Lucide Contributors. Licensed under the ISC License.
-Icon paths are bundled in `launcher/ui/icons.js` and, converted from `lucide-static` 0.460.0, in `client/src/main/resources/assets/rustyclient/icons.txt`.
+Icon paths are bundled in `launcher/ui/icons.js` and, converted from `lucide-static` 0.460.0, in `client/src/main/resources/assets/rustyclient/icons.txt` and `legacy/shared/src/main/resources/assets/rustyclient/icons.txt`.
 
 Permission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby granted, provided that the above copyright notice and this permission notice appear in all copies.
 
@@ -24,18 +24,34 @@ The About page of the launcher shows the logos of the software it depends on, in
 - Java (`java.svg`): Oracle, the SVG is from devicon (MIT License, https://github.com/devicons/devicon).
 - Minecraft (`minecraft.png`): Mojang Studios, the `pack.png` from the Minecraft client.
 - Fabric (`fabric.png`): FabricMC, the icon from the Fabric Loader jar (Apache License 2.0).
+- Forge (`forge.svg`): Minecraft Forge project anvil mark (LGPL-2.1, https://github.com/MinecraftForge/MinecraftForge).
 - Windows (`windows10.svg`, `windows11.svg`): Microsoft, the SVGs are from devicon (MIT License).
 
-## Optimization mods
+## Downloaded loaders and optimization mods
 
-The launcher downloads these Fabric mods from Modrinth into every game instance and keeps them updated, the same way it handles Fabric API. They are not part of `RustyClient.exe`, `RustyClient-Setup.exe` or this repository, and no code from them is used in Rusty Client.
+The launcher downloads these mods from FabricMC, Forge Maven and Modrinth into each matching game instance and keeps them updated. They are not part of `RustyClient.exe`, `RustyClient-Setup.exe` or this repository, and no code from them is used in Rusty Client.
 
+### Modern Fabric (26.1 to 26.3)
+
+- Fabric Loader and Fabric API by FabricMC, Apache License 2.0 (https://modrinth.com/mod/fabric-api).
 - Sodium by CaffeineMC, PolyForm Shield License 1.0.0 (https://modrinth.com/mod/sodium).
 - Lithium by CaffeineMC, LGPL-3.0-only (https://modrinth.com/mod/lithium).
 - FerriteCore by malte0811, MIT License (https://modrinth.com/mod/ferrite-core).
 - ImmediatelyFast by RaphiMC, LGPL-3.0-or-later (https://modrinth.com/mod/immediatelyfast).
 - EntityCulling by tr7zw, tr7zw Protective License (https://modrinth.com/mod/entityculling).
-- Fabric API by FabricMC, Apache License 2.0 (https://modrinth.com/mod/fabric-api).
+
+### Legacy Forge (1.7.10 and 1.8.9)
+
+- Minecraft Forge by MinecraftForge, LGPL-2.1 (https://github.com/MinecraftForge/MinecraftForge).
+- UniMixins by makamys, Mixed open source licenses (1.7.10, https://modrinth.com/mod/unimixins).
+- GTNHLib by GTNewHorizons, LGPL-3.0-only (1.7.10, https://modrinth.com/mod/gtnhlib).
+- ArchaicFix by embeddedt, LGPL-3.0-only (1.7.10, https://modrinth.com/mod/archaicfix).
+- Hodgepodge by mitchej123 and GTNewHorizons, LGPL-3.0-only (1.7.10, https://modrinth.com/mod/hodgepodge).
+- BugTorch by jss2a98aj, MIT License (1.7.10, https://modrinth.com/mod/bugtorch).
+- EntityCulling by tr7zw, tr7zw Protective License (1.7.10 and 1.8.9, https://modrinth.com/mod/entityculling).
+- PolyPatcher by Polyfrost and Sk1er LLC, CC-BY-NC-SA-4.0 (1.8.9, https://modrinth.com/mod/patcher).
+- Phosphor Legacy Forge by Angeline (@jellysquid) and HowardZHY, GPL-3.0-or-later (1.8.9, https://modrinth.com/mod/phosphorlegacyforge).
+- Ksyxis by VidTu, MIT License (1.8.9, https://modrinth.com/mod/ksyxis).
 
 ## Chromium Embedded Framework
 
@@ -67,8 +83,18 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 ## XtremeUtilities
 
-Copyright (c) no1qq. Licensed under the GNU Lesser General Public License v3.0 (https://github.com/no1qq/XtremeUtilities). Toggle Sprint, Freelook, Fadeless and Dark Loading Screen (formerly Black Loading Screen) are ported from XtremeUtilities 1.0.5. These parts stay under the LGPL-3.0 and are not covered by the Rusty Client license restrictions, see Appendix A.5 of `LICENSE`.
+Copyright (c) no1qq. Licensed under the GNU Lesser General Public License v3.0 (https://github.com/no1qq/XtremeUtilities). Toggle Sprint, Freelook, Fadeless and Dark Loading Screen (formerly Black Loading Screen) are ported from XtremeUtilities 1.0.5 (Toggle Sprint, Freelook and Dark Loading Screen are also ported in `legacy/shared/src/main/java/com/rustyclient`). These parts stay under the LGPL-3.0 and are not covered by the Rusty Client license restrictions, see Appendix A.5 of `LICENSE`.
+
+## SpongePowered Mixin
+
+Copyright (c) SpongePowered (https://github.com/SpongePowered/Mixin). Licensed under the MIT License. Shaded into the legacy 1.7.10 (`0.8.7`) and 1.8.9 (`0.8.5`) Forge client jars.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ## Build tools
 
-Gradle and Fabric Loom build the in-game client. They are build tools only and nothing from them is bundled.
+Gradle, Fabric Loom, RetroFuturaGradle and Essential Loom build the in-game clients. They are build tools only and nothing from them is bundled.

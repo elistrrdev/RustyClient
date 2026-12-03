@@ -132,28 +132,38 @@ fn write_runtime_table(archive_json: &Path, files: &[(PathBuf, String)], target:
     std::fs::write(target, source).unwrap();
 }
 
-fn write_client_mods(out_dir: &Path, setup: bool) {
-    println!("cargo::rerun-if-env-changed=RUSTY_CLIENT_JARS");
-    let client = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap()).join("..").join("client");
-    let required = std::env::var_os("RUSTY_CLIENT_JARS").map(PathBuf::from);
-    let dir = required.clone().unwrap_or_else(|| client.join("build").join("jars"));
+fn collect_jars_from(dir: &Path, jars: &mut Vec<(String, PathBuf)>) {
     println!("cargo::rerun-if-changed={}", dir.display());
-
-    let mut jars: Vec<(String, PathBuf)> = Vec::new();
-    if !setup {
-        if let Ok(entries) = std::fs::read_dir(&dir) {
-            for entry in entries.flatten() {
-                let name = entry.file_name().to_string_lossy().to_string();
-                if let Some(major) = name.strip_prefix("rustyclient-").and_then(|n| n.strip_suffix(".jar")) {
-                    println!("cargo::rerun-if-changed={}", entry.path().display());
+    if let Ok(entries) = std::fs::read_dir(dir) {
+        for entry in entries.flatten() {
+            let name = entry.file_name().to_string_lossy().to_string();
+            if let Some(major) = name.strip_prefix("rustyclient-").and_then(|n| n.strip_suffix(".jar")) {
+                println!("cargo::rerun-if-changed={}", entry.path().display());
+                if !jars.iter().any(|(m, _)| m == major) {
                     jars.push((major.to_string(), entry.path()));
                 }
             }
         }
-        jars.sort();
-        if required.is_some() && jars.is_empty() {
-            panic!("no client jars found in {}", dir.display());
+    }
+}
+
+fn write_client_mods(out_dir: &Path, setup: bool) {
+    println!("cargo::rerun-if-env-changed=RUSTY_CLIENT_JARS");
+    let root = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap()).join("..");
+    let required = std::env::var_os("RUSTY_CLIENT_JARS").map(PathBuf::from);
+
+    let mut jars: Vec<(String, PathBuf)> = Vec::new();
+    if !setup {
+        if let Some(dir) = &required {
+            collect_jars_from(dir, &mut jars);
+            if jars.is_empty() {
+                panic!("no client jars found in {}", dir.display());
+            }
+        } else {
+            collect_jars_from(&root.join("client").join("build").join("jars"), &mut jars);
+            collect_jars_from(&root.join("legacy").join("build").join("jars"), &mut jars);
         }
+        jars.sort();
     }
 
     let mut table = String::new();

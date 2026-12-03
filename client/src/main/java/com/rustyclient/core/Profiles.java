@@ -30,7 +30,7 @@ import java.util.zip.GZIPOutputStream;
 
 public final class Profiles {
 	public static final String DEFAULT_ID = "default";
-	public static final String[] VERSIONS = {"26.1", "26.2", "26.3"};
+	public static final String[] VERSIONS = {"26.1", "26.2", "26.3", "1.8.9", "1.7.10"};
 	public static final String[] ICONS = {"folder-cog", "sword", "shield", "zap", "gauge", "star", "flame", "eye", "map-pin", "camera", "users", "layers", "monitor", "heart", "server", "globe", "keyboard", "sparkles", "target", "clock"};
 	public static final int[] COLORS = {0xFF1AB0DD, 0xFF6CCB8C, 0xFFF2C14E, 0xFFF0864E, 0xFFEF5B52, 0xFFF07EA8, 0xFFA98BF0, 0xFFF2EEEA};
 	private static final String EXPORT_PREFIX = "rustyclient-profile:";

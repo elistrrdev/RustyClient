@@ -133,17 +133,23 @@ fn open(request: &Incoming) -> Reply {
     Reply::json(json!({}))
 }
 
-fn java_version() -> Option<String> {
+fn read_java_release(dir: &std::path::Path) -> Option<String> {
+    let release = std::fs::read_to_string(dir.join("release")).ok()?;
+    release
+        .lines()
+        .find_map(|line| line.strip_prefix("JAVA_VERSION="))
+        .map(|v| v.trim().trim_matches('"').to_string())
+}
+
+fn java_version(major: Option<&str>) -> Option<String> {
+    if major.is_some_and(content::is_legacy) {
+        return read_java_release(&paths::runtimes().join("jre-legacy"));
+    }
     let entries = std::fs::read_dir(paths::runtimes()).ok()?;
     let mut found: Vec<String> = entries
         .filter_map(Result::ok)
-        .filter_map(|entry| {
-            let release = std::fs::read_to_string(entry.path().join("release")).ok()?;
-            release
-                .lines()
-                .find_map(|line| line.strip_prefix("JAVA_VERSION="))
-                .map(|v| v.trim().trim_matches('"').to_string())
-        })
+        .filter(|entry| entry.file_name().to_string_lossy() != "jre-legacy")
+        .filter_map(|entry| read_java_release(&entry.path()))
         .collect();
     found.sort_by_key(|v| v.split(['.', '_', '+']).map(|p| p.parse::<u64>().unwrap_or(0)).collect::<Vec<_>>());
     found.pop()
@@ -160,6 +166,12 @@ fn fabric_loader_version(game: &str) -> Option<String> {
     })
 }
 
+fn forge_loader_version(game: &str) -> Option<String> {
+    let bytes = std::fs::read(paths::meta().join("forge").join(format!("{game}.json"))).ok()?;
+    let profile: Value = serde_json::from_slice(&bytes).ok()?;
+    profile["version"].as_str().map(str::to_string)
+}
+
 fn fabric_api_version(major: &str) -> Option<String> {
     let bytes = std::fs::read(paths::instance(major).join(".rustyclient").join("managed.json")).ok()?;
     let record: Value = serde_json::from_slice(&bytes).ok()?;
@@ -171,9 +183,29 @@ fn fabric_api_version(major: &str) -> Option<String> {
     )
 }
 
+fn legacy_core_version(major: &str) -> Option<String> {
+    let bytes = std::fs::read(paths::instance(major).join(".rustyclient").join("managed.json")).ok()?;
+    let record: Value = serde_json::from_slice(&bytes).ok()?;
+    match major {
+        "1.7.10" => record["unimixins"]["file"].as_str().map(|f| {
+            f.trim_start_matches("+unimixins-all-1.7.10-")
+                .trim_start_matches("unimixins-all-1.7.10-")
+                .trim_end_matches(".jar")
+                .to_string()
+        }),
+        "1.8.9" => record["patcher"]["file"].as_str().map(|f| {
+            f.trim_start_matches("PolyPatcher-1.8.9-forge-")
+                .trim_end_matches(".jar")
+                .to_string()
+        }),
+        _ => None,
+    }
+}
+
 fn about(request: &Incoming) -> Reply {
     let version = request.param("version").to_string();
     let major = content::major_of(&version);
+    let legacy = major.as_deref().is_some_and(content::is_legacy);
     let cef = String::from_utf8_lossy(cef::sys::CEF_VERSION).trim_end_matches('\0').to_string();
     let chromium = format!(
         "{}.{}.{}.{}",
@@ -190,10 +222,13 @@ fn about(request: &Incoming) -> Reply {
         "rust": env!("RUSTY_RUSTC_VERSION"),
         "windows": if win::is_win11() { "Windows 11" } else { "Windows 10" },
         "windowsBuild": format!("{}.{}.{}", win::os_version().0, win::os_version().1, win::os_version().2),
-        "java": java_version(),
+        "java": java_version(major.as_deref()),
         "minecraft": major.as_ref().map(|_| version.clone()),
-        "fabricLoader": major.as_ref().and_then(|_| fabric_loader_version(&version)),
-        "fabricApi": major.as_deref().and_then(fabric_api_version),
+        "legacy": legacy,
+        "fabricLoader": (!legacy).then(|| major.as_ref().and_then(|_| fabric_loader_version(&version))).flatten(),
+        "fabricApi": (!legacy).then(|| major.as_deref().and_then(fabric_api_version)).flatten(),
+        "forgeLoader": legacy.then(|| forge_loader_version(&version)).flatten(),
+        "coreMod": legacy.then(|| major.as_deref().and_then(legacy_core_version)).flatten(),
     }))
 }
 

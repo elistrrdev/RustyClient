@@ -840,6 +840,17 @@ async function renderAbout() {
   }
   state.aboutBuild = info.build;
   const major = group?.major || "";
+  const loaderCards = info.legacy
+    ? `
+    ${dependencyCard(brand("forge.svg"), "Minecraft Forge", `Forge for ${info.minecraft || "the selected version"}`, info.forgeLoader)}
+    ${
+      major === "1.7.10"
+        ? dependencyCard(brand("forge.svg"), "UniMixins", "Mixin loader and compatibility layer", info.coreMod)
+        : dependencyCard(brand("forge.svg"), "PolyPatcher", "Bug fixes and optimization patches", info.coreMod)
+    }`
+    : `
+    ${dependencyCard(brand("fabric.png", "pixel"), "Fabric Loader", `Latest stable for ${info.minecraft || "the selected version"}`, info.fabricLoader)}
+    ${dependencyCard(brand("fabric.png", "pixel"), "Fabric API", "Installed and updated on every launch", info.fabricApi)}`;
   page.innerHTML = `
   <div class="page-head"><h1>About</h1></div>
   <div class="group-label">Dependencies</div>
@@ -849,8 +860,7 @@ async function renderAbout() {
     ${dependencyCard(brand("rust.svg"), "Rust", "Compiler the launcher was built with", info.rust)}
     ${dependencyCard(brand("java.svg"), "Java", "Mojang runtime, downloaded for you", info.java)}
     ${dependencyCard(brand("minecraft.png", "fill"), "Minecraft", "Selected version", info.minecraft)}
-    ${dependencyCard(brand("fabric.png", "pixel"), "Fabric Loader", `Latest stable for ${info.minecraft || "the selected version"}`, info.fabricLoader)}
-    ${dependencyCard(brand("fabric.png", "pixel"), "Fabric API", "Installed and updated on every launch", info.fabricApi)}
+    ${loaderCards}
     ${dependencyCard(brand(info.windows === "Windows 11" ? "windows11.svg" : "windows10.svg", "windows"), info.windows, "Operating system build", info.windowsBuild)}
   </div>
   <div class="group-label">Folders${major ? ` <span class="badge">${esc(major)}</span>` : ""}</div>

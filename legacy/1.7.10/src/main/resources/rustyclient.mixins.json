@@ -1,0 +1,35 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.rustyclient.legacy.mixin",
+  "refmap": "rustyclient.mixins.refmap.json",
+  "compatibilityLevel": "JAVA_8",
+  "target": "@env(DEFAULT)",
+  "client": [
+    "EffectRendererMixin",
+    "EntityPlayerSPMixin",
+    "EntityRendererMixin",
+    "FontRendererMixin",
+    "FoodStatsMixin",
+    "GuiChatMixin",
+    "GuiIngameForgeMixin",
+    "GuiNewChatMixin",
+    "GuiScreenMixin",
+    "InventoryEffectRendererMixin",
+    "ItemRendererMixin",
+    "MinecraftMixin",
+    "MovementInputFromOptionsMixin",
+    "RenderGlobalMixin",
+    "RenderItemMixin",
+    "RenderManagerMixin",
+    "RendererLivingEntityMixin",
+    "ShaderGroupMixin",
+    "SplashProgressMixin",
+    "TileEntityRendererDispatcherMixin",
+    "WorldInfoMixin",
+    "WorldMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

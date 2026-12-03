@@ -20,6 +20,7 @@ const BRANDS: &[(&str, &str, &[u8])] = &[
     ("/brands/java.svg", "image/svg+xml", include_bytes!("../ui/brands/java.svg")),
     ("/brands/minecraft.png", "image/png", include_bytes!("../ui/brands/minecraft.png")),
     ("/brands/fabric.png", "image/png", include_bytes!("../ui/brands/fabric.png")),
+    ("/brands/forge.svg", "image/svg+xml", include_bytes!("../ui/brands/forge.svg")),
     ("/brands/windows10.svg", "image/svg+xml", include_bytes!("../ui/brands/windows10.svg")),
     ("/brands/windows11.svg", "image/svg+xml", include_bytes!("../ui/brands/windows11.svg")),
 ];

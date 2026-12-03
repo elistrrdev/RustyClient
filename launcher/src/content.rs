@@ -8,7 +8,11 @@ use crate::config::write_atomic;
 use crate::paths;
 use crate::state::{BROWSER_AGENT, core, now_secs};
 
-pub const SUPPORTED_MAJORS: [&str; 3] = ["26.3", "26.2", "26.1"];
+pub const SUPPORTED_MAJORS: [&str; 5] = ["26.3", "26.2", "26.1", "1.8.9", "1.7.10"];
+
+pub fn is_legacy(major: &str) -> bool {
+    matches!(major, "1.8.9" | "1.7.10")
+}
 const MANIFEST_URL: &str = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json";
 const LAUNCHER_CONTENT: &str = "https://launchercontent.mojang.com";
 const REFRESH_AFTER: u64 = 30 * 60;
@@ -68,7 +72,8 @@ pub async fn get(force: bool) -> Content {
     let _guard = FETCH_LOCK.lock().await;
     let cached = cached();
     let fresh_enough = now_secs().saturating_sub(cached.fetched) < REFRESH_AFTER;
-    if !force && fresh_enough && !cached.groups.is_empty() && !cached.news.is_empty() {
+    let has_all = SUPPORTED_MAJORS.iter().all(|m| cached.groups.iter().any(|g| g.major == *m));
+    if !force && fresh_enough && has_all && !cached.groups.is_empty() && !cached.news.is_empty() {
         return cached;
     }
     match tokio::time::timeout(Duration::from_secs(25), fetch(&cached)).await {
@@ -161,6 +166,9 @@ async fn fetch(previous: &Content) -> Option<Content> {
 }
 
 fn version_major(id: &str) -> Option<String> {
+    if SUPPORTED_MAJORS.contains(&id) {
+        return Some(id.to_string());
+    }
     let parts: Vec<&str> = id.split('.').collect();
     if !(2..=3).contains(&parts.len()) || !parts.iter().all(|p| !p.is_empty() && p.chars().all(|c| c.is_ascii_digit())) {
         return None;
@@ -224,6 +232,11 @@ pub fn major_of(id: &str) -> Option<String> {
 }
 
 async fn article_image(major: &str) -> Option<String> {
+    match major {
+        "1.7.10" => return Some("https://static.wikia.nocookie.net/minecraft/images/7/7a/1.7.2.png/revision/latest?format=original".into()),
+        "1.8.9" => return Some("https://static.wikia.nocookie.net/minecraft_gamepedia/images/9/9b/The_Bountiful_Update.png/revision/latest?format=original".into()),
+        _ => {}
+    }
     let slug = major.replace('.', "-");
     let url = format!("https://www.minecraft.net/en-us/article/minecraft-java-edition-{slug}");
     let html = core()

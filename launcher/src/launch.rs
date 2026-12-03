@@ -165,37 +165,70 @@ fn build_arguments(
     vars.insert("library_directory", paths::libraries().to_string_lossy().to_string());
 
     let mut jvm = Vec::new();
-    let mut defaults = Vec::new();
-    collect(&prepared.version["arguments"]["default-user-jvm"], &features, &mut defaults);
-    jvm.extend(defaults.into_iter().filter(|a| !is_heap_flag(a)));
     let memory = settings.memory_mb.max(1024);
-    jvm.push(format!("-Xmx{memory}M"));
-    jvm.push(format!("-Xms{}M", memory.min(2048)));
-    collect(&prepared.version["arguments"]["jvm"], &features, &mut jvm);
-    if let Some(fabric) = &prepared.fabric {
-        collect(&fabric["arguments"]["jvm"], &features, &mut jvm);
+    if !prepared.legacy {
+        let mut defaults = Vec::new();
+        collect(&prepared.version["arguments"]["default-user-jvm"], &features, &mut defaults);
+        jvm.extend(defaults.into_iter().filter(|a| !is_heap_flag(a)));
+        jvm.push(format!("-Xmx{memory}M"));
+        jvm.push(format!("-Xms{}M", memory.min(2048)));
+        collect(&prepared.version["arguments"]["jvm"], &features, &mut jvm);
+        if let Some(fabric) = &prepared.fabric {
+            collect(&fabric["arguments"]["jvm"], &features, &mut jvm);
+        }
+        if let Some(logging) = &prepared.logging_arg {
+            jvm.push(logging.clone());
+        }
+        jvm.push(format!("-Dfabric.addMods={}", prepared.client_mod.to_string_lossy()));
+    } else {
+        jvm.push(format!("-Xmx{memory}M"));
+        jvm.push(format!("-Xms{}M", memory.min(2048)));
+        jvm.push(format!("-Djava.library.path={}", prepared.natives_dir.to_string_lossy()));
+        if let Some(logging) = &prepared.logging_arg {
+            jvm.push(logging.clone());
+        }
+        jvm.push("-cp".into());
+        jvm.push(classpath.clone());
     }
-    if let Some(logging) = &prepared.logging_arg {
-        jvm.push(logging.clone());
-    }
-    jvm.push(format!("-Dfabric.addMods={}", prepared.client_mod.to_string_lossy()));
     jvm.extend(split_args(&settings.jvm_args));
 
     let main_class = prepared
-        .fabric
+        .forge
         .as_ref()
+        .or(prepared.fabric.as_ref())
         .and_then(|f| f["mainClass"].as_str())
         .or_else(|| prepared.version["mainClass"].as_str())
         .unwrap_or("net.minecraft.client.main.Main")
         .to_string();
 
     let mut game = Vec::new();
-    collect(&prepared.version["arguments"]["game"], &features, &mut game);
+    if prepared.version["arguments"]["game"].is_array() {
+        collect(&prepared.version["arguments"]["game"], &features, &mut game);
+    } else if let Some(legacy_args) = prepared.version["minecraftArguments"].as_str() {
+        game.extend(split_args(legacy_args));
+    }
     if let Some(fabric) = &prepared.fabric {
         collect(&fabric["arguments"]["game"], &features, &mut game);
     }
+    if let Some(forge) = &prepared.forge {
+        for tweak in forge["+tweakers"].as_array().into_iter().flatten() {
+            if let Some(name) = tweak.as_str() {
+                game.push("--tweakClass".into());
+                game.push(name.to_string());
+            }
+        }
+        if let Some(name) = prepared.client_mod.file_name().and_then(|n| n.to_str()) {
+            game.push("--mods".into());
+            game.push(format!("../../client/{name}"));
+        }
+    }
     if settings.fullscreen {
         game.push("--fullscreen".into());
+    } else if prepared.legacy && features.custom_resolution {
+        game.push("--width".into());
+        game.push(settings.width.to_string());
+        game.push("--height".into());
+        game.push(settings.height.to_string());
     }
 
     let mut args: Vec<String> = jvm.iter().map(|a| substitute(a, &vars)).collect();
@@ -250,9 +283,13 @@ async fn spawn_game(
     account: &Account,
     prepared: Prepared,
 ) -> Result<(), String> {
-    apply_language(&prepared.game_dir, &settings.language);
+    apply_language(&prepared.game_dir, &settings.language, prepared.legacy);
     let (args, classpath) = build_arguments(id, settings, account, &prepared);
-    let args = use_argfile(args, &classpath, &paths::versions().join(id));
+    let args = if prepared.legacy {
+        args
+    } else {
+        use_argfile(args, &classpath, &paths::versions().join(id))
+    };
     let output = open_output_log(&prepared, &args, account);
     let mut command = tokio::process::Command::new(&prepared.java);
     command
@@ -345,10 +382,18 @@ async fn spawn_game(
     Ok(())
 }
 
-fn apply_language(game_dir: &Path, language: &str) {
+fn apply_language(game_dir: &Path, language: &str, legacy: bool) {
     if language.is_empty() {
         return;
     }
+    let resolved = if legacy {
+        match language.split_once('_') {
+            Some((l, r)) => format!("{}_{}", l.to_ascii_lowercase(), r.to_ascii_uppercase()),
+            None => language.to_string(),
+        }
+    } else {
+        language.to_string()
+    };
     let file = game_dir.join("options.txt");
     let current = std::fs::read_to_string(&file).unwrap_or_default();
     let mut lines: Vec<String> = current
@@ -356,7 +401,7 @@ fn apply_language(game_dir: &Path, language: &str) {
         .filter(|line| !line.starts_with("lang:"))
         .map(str::to_string)
         .collect();
-    lines.push(format!("lang:{language}"));
+    lines.push(format!("lang:{resolved}"));
     let _ = std::fs::create_dir_all(game_dir);
     let _ = write_atomic(&file, (lines.join("\n") + "\n").as_bytes());
 }

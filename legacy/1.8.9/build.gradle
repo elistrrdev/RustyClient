@@ -1,0 +1,145 @@
+plugins {
+    id 'java'
+    id 'gg.essential.loom' version '1.15.53'
+    id 'dev.architectury.architectury-pack200' version '0.1.3'
+    id 'com.github.johnrengelman.shadow' version '8.1.1'
+}
+
+def rootProps = new Properties()
+file('../gradle.properties').withInputStream { rootProps.load(it) }
+def modVersion = rootProps.getProperty('mod_version')
+
+group = rootProps.getProperty('maven_group')
+version = modVersion
+base {
+    archivesName = 'rustyclient-1.8.9'
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(8)
+    }
+}
+
+sourceSets {
+    main {
+        java {
+            srcDir '../shared/src/main/java'
+        }
+        resources {
+            srcDir '../shared/src/main/resources'
+        }
+    }
+}
+
+loom {
+    forge {
+        pack200Provider = new dev.architectury.pack200.java.Pack200Adapter()
+        mixinConfig 'rustyclient.mixins.json'
+    }
+    mixin {
+        useLegacyMixinAp = true
+        defaultRefmapName = 'rustyclient.mixins.refmap.json'
+    }
+}
+
+repositories {
+    mavenCentral()
+    maven { url = 'https://repo.spongepowered.org/repository/maven-public/' }
+}
+
+configurations {
+    embed
+    implementation.extendsFrom embed
+}
+
+dependencies {
+    minecraft 'com.mojang:minecraft:1.8.9'
+    mappings 'de.oceanlabs.mcp:mcp_stable:22-1.8.9'
+    forge 'net.minecraftforge:forge:1.8.9-11.15.1.2318-1.8.9'
+    embed('org.spongepowered:mixin:0.8.5') {
+        transitive = false
+    }
+}
+
+processResources {
+    inputs.property 'version', modVersion
+    filesMatching('mcmod.info') {
+        expand 'version': modVersion
+    }
+}
+
+jar {
+    archiveClassifier.set('slim')
+    manifest {
+        attributes(
+            'Manifest-Version': '1.0',
+            'TweakClass': 'org.spongepowered.asm.launch.MixinTweaker',
+            'TweakOrder': '0',
+            'ForceLoadAsMod': 'true',
+            'MixinConfigs': 'rustyclient.mixins.json',
+            'ModSide': 'CLIENT'
+        )
+    }
+}
+
+shadowJar {
+    archiveClassifier.set('dev-all')
+    configurations = [project.configurations.embed]
+    manifest {
+        inheritFrom project.tasks.jar.manifest
+    }
+    from(file('../../LICENSE')) {
+        rename { 'LICENSE_rustyclient' }
+    }
+    exclude 'META-INF/maven/**', 'META-INF/LICENSE*', 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA', 'LICENSE.txt'
+}
+
+remapJar {
+    dependsOn shadowJar
+    inputFile.set(shadowJar.archiveFile)
+    archiveClassifier.set('')
+}
+
+tasks.register('exportClientJar', Copy) {
+    dependsOn remapJar
+    from remapJar.archiveFile
+    into file('../build/jars')
+    rename { 'rustyclient-1.8.9.jar' }
+    doLast {
+        def target = file('../build/jars/rustyclient-1.8.9.jar')
+        def temp = file('../build/jars/rustyclient-1.8.9.jar.tmp')
+        def zin = new java.util.zip.ZipFile(target)
+        def zout = new java.util.zip.ZipOutputStream(new FileOutputStream(temp))
+        try {
+            zin.entries().each { entry ->
+                if (entry.name == 'rustyclient.mixins.refmap.json') {
+                    def raw = zin.getInputStream(entry).getText('UTF-8')
+                    def parsed = new groovy.json.JsonSlurper().parseText(raw)
+                    if (parsed.data instanceof Map && parsed.data['named:intermediary'] != null) {
+                        def val = parsed.data.remove('named:intermediary')
+                        parsed.data['searge'] = val
+                    }
+                    zout.putNextEntry(new java.util.zip.ZipEntry('rustyclient.mixins.refmap.json'))
+                    zout.write(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(parsed)).getBytes('UTF-8'))
+                    zout.closeEntry()
+                } else {
+                    def ne = new java.util.zip.ZipEntry(entry.name)
+                    ne.time = entry.time
+                    zout.putNextEntry(ne)
+                    if (!entry.directory) {
+                        zin.getInputStream(entry).transferTo(zout)
+                    }
+                    zout.closeEntry()
+                }
+            }
+        } finally {
+            zout.close()
+            zin.close()
+        }
+        target.delete()
+        temp.renameTo(target)
+    }
+}
+
+assemble.dependsOn exportClientJar

@@ -1,0 +1,116 @@
+plugins {
+    id 'java-library'
+    id 'com.gradleup.shadow' version '9.6.1'
+    id 'com.gtnewhorizons.retrofuturagradle' version '2.0.6'
+}
+
+def rootProps = new Properties()
+file('../gradle.properties').withInputStream { rootProps.load(it) }
+def modVersion = rootProps.getProperty('mod_version')
+
+group = rootProps.getProperty('maven_group')
+version = modVersion
+base {
+    archivesName = 'rustyclient-1.7.10'
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(8)
+    }
+}
+
+minecraft {
+    mcVersion = '1.7.10'
+    mcpMappingChannel = 'stable'
+    mcpMappingVersion = '12'
+}
+
+sourceSets {
+    main {
+        java {
+            srcDir '../shared/src/main/java'
+        }
+        resources {
+            srcDir '../shared/src/main/resources'
+        }
+    }
+}
+
+repositories {
+    mavenCentral()
+    maven {
+        url = 'https://repo.spongepowered.org/repository/maven-public/'
+    }
+}
+
+configurations {
+    embed
+    implementation.extendsFrom embed
+}
+
+dependencies {
+    def mixinDep = 'org.spongepowered:mixin:0.8.7'
+    embed(mixinDep) {
+        transitive = false
+    }
+    annotationProcessor(mixinDep) {
+        transitive = false
+    }
+    annotationProcessor 'org.ow2.asm:asm-debug-all:5.2'
+    annotationProcessor 'com.google.guava:guava:21.0'
+    annotationProcessor 'com.google.code.gson:gson:2.8.0'
+    modUtils.enableMixins(mixinDep, 'rustyclient.mixins.refmap.json')
+}
+
+tasks.configureEach { task ->
+    if (task.metaClass.hasProperty(task, 'java17Launcher')) {
+        task.java17Launcher.set(javaToolchains.launcherFor {
+            languageVersion = JavaLanguageVersion.of(21)
+        })
+    }
+}
+
+processResources {
+    inputs.property 'version', modVersion
+    filesMatching('mcmod.info') {
+        expand 'version': modVersion
+    }
+}
+
+jar {
+    archiveClassifier.set('slim')
+    manifest {
+        attributes(
+            'Manifest-Version': '1.0',
+            'TweakClass': 'org.spongepowered.asm.launch.MixinTweaker',
+            'TweakOrder': '0',
+            'ForceLoadAsMod': 'true',
+            'MixinConfigs': 'rustyclient.mixins.json',
+            'ModSide': 'CLIENT'
+        )
+    }
+}
+
+shadowJar {
+    archiveClassifier.set('dev-all')
+    configurations = [project.configurations.embed]
+    from(file('build/tmp/mixins/rustyclient.mixins.refmap.json'))
+    from(file('../../LICENSE')) {
+        rename { 'LICENSE_rustyclient' }
+    }
+    exclude 'META-INF/maven/**', 'META-INF/LICENSE*', 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA', 'LICENSE.txt'
+}
+
+reobfJar {
+    inputJar.set(shadowJar.archiveFile)
+}
+
+tasks.register('exportClientJar', Copy) {
+    dependsOn reobfJar
+    from reobfJar.archiveFile
+    into file('../build/jars')
+    rename { 'rustyclient-1.7.10.jar' }
+}
+
+assemble.dependsOn exportClientJar

@@ -13,13 +13,13 @@ PLEASE READ THIS AGREEMENT CAREFULLY BEFORE INSTALLING OR USING RUSTY CLIENT. BY
 
 1.2 "You" and "your" mean the natural person who installs, starts or otherwise uses Rusty Client. If you use Rusty Client on behalf of an organization, "you" also means that organization, and you confirm that you are allowed to accept this Agreement for it.
 
-1.3 "Rusty Client" or the "Software" means the Rusty Client launcher, the Rusty Client Setup program (RustyClient-Setup.exe), the uninstaller, the Rusty Client in-game client (the Fabric mod that the launcher loads into Minecraft, rustyclient-26.x.jar), every test build (such as Test-RustyClient.exe) and all of their components, including every update, upgrade, fix, patch, new version, configuration file, image, logo, icon, text, layout, design, documentation and any other material that the Developer provides together with or for Rusty Client, in source code or in object code form.
+1.3 "Rusty Client" or the "Software" means the Rusty Client launcher, the Rusty Client Setup program (RustyClient-Setup.exe), the uninstaller, the Rusty Client in-game client (the Fabric and Forge mods that the launcher loads into Minecraft, rustyclient-*.jar), every test build (such as Test-RustyClient.exe) and all of their components, including every update, upgrade, fix, patch, new version, configuration file, image, logo, icon, text, layout, design, documentation and any other material that the Developer provides together with or for Rusty Client, in source code or in object code form.
 
 1.4 "Third-Party Components" means software, fonts, icons and other material that was created by persons other than the Developer and that is included in Rusty Client under its own license terms. They are listed in Section 21 and Appendix A.
 
 1.5 "Minecraft" means Minecraft: Java Edition, its game files, its servers and all related services operated by Mojang AB and Microsoft Corporation ("Mojang" and "Microsoft"). Minecraft is not part of Rusty Client.
 
-1.6 "Downloaded Mods" means Fabric Loader, Fabric API, Sodium, Lithium, FerriteCore, ImmediatelyFast, EntityCulling and any other mod that the launcher downloads from its official source on your computer. Downloaded Mods are not part of Rusty Client.
+1.6 "Downloaded Mods" means Fabric Loader, Fabric API, Sodium, Lithium, FerriteCore, ImmediatelyFast, Minecraft Forge, UniMixins, GTNHLib, ArchaicFix, Hodgepodge, BugTorch, PolyPatcher, Phosphor Legacy Forge, Ksyxis, EntityCulling and any other mod that the launcher downloads from its official source on your computer. Downloaded Mods are not part of Rusty Client.
 
 1.7 "Agreement" means this Rusty Client End User License Agreement and Terms of Use, including Appendix A.
 
@@ -77,7 +77,7 @@ Except as expressly allowed by this Agreement, by a license in Appendix A for a 
 
 5.7 use Rusty Client in any way that breaks the Minecraft End User License Agreement, the Minecraft Usage Guidelines, the Microsoft Services Agreement, the rules of a Minecraft server or realm you play on, or any law;
 
-5.8 use Rusty Client to attack, overload, scrape, spam or harm Mojang, Microsoft, Minecraft servers, GitHub, Modrinth, FabricMC or any other service, network or person;
+5.8 use Rusty Client to attack, overload, scrape, spam or harm Mojang, Microsoft, Minecraft servers, GitHub, Modrinth, FabricMC, MinecraftForge, Prism Launcher or any other service, network or person;
 
 5.9 use Rusty Client for any commercial purpose, including offering it as part of a paid service, a paid bundle, a paid modpack, a paid community, a paid account service or advertising, without prior written permission from the Developer;
 
@@ -95,11 +95,11 @@ Where a law that cannot be excluded allows you to do any of the above (for examp
 
 7. MINECRAFT, MICROSOFT AND OTHER THIRD-PARTY SERVICES
 
-7.1 Rusty Client is an independent project. Rusty Client and the Developer are not affiliated with, endorsed by, sponsored by or connected to Mojang, Microsoft, FabricMC, Modrinth or the authors of any Downloaded Mod in any way. "Minecraft" is a trademark of Mojang and Microsoft. It is used only to describe what Rusty Client works with. NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+7.1 Rusty Client is an independent project. Rusty Client and the Developer are not affiliated with, endorsed by, sponsored by or connected to Mojang, Microsoft, FabricMC, MinecraftForge, Prism Launcher, Modrinth or the authors of any Downloaded Mod in any way. "Minecraft" is a trademark of Mojang and Microsoft. It is used only to describe what Rusty Client works with. NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
 
 7.2 Rusty Client does not contain Minecraft. When you play, the launcher downloads the official Minecraft game files, libraries, assets and Java runtime directly from the servers of Mojang, checks them with the checksums that Mojang publishes, places them in the Rusty Client folder on your computer and starts Minecraft. Minecraft, its content and all Minecraft services stay the property of Mojang and Microsoft and are subject only to their terms. You need your own Microsoft account that owns Minecraft: Java Edition.
 
-7.3 Downloaded Mods. The launcher downloads Fabric Loader and Fabric API from FabricMC and Modrinth, and the performance mods Sodium, Lithium, FerriteCore, ImmediatelyFast and EntityCulling from Modrinth, directly onto your computer and keeps them up to date. Downloaded Mods are not part of Rusty Client and are not licensed to you under this Agreement. Each of them is licensed to you by its own authors under its own license. Mods that you add yourself are your own responsibility.
+7.3 Downloaded Mods. For 26.1 to 26.3, the launcher downloads Fabric Loader and Fabric API from FabricMC and Modrinth, and the performance mods Sodium, Lithium, FerriteCore, ImmediatelyFast and EntityCulling from Modrinth. For 1.7.10 and 1.8.9, the launcher downloads Minecraft Forge from its official repositories and curated optimization and compatibility mods from Modrinth (UniMixins, GTNHLib, ArchaicFix, Hodgepodge, BugTorch, PolyPatcher, Phosphor Legacy Forge, Ksyxis and EntityCulling). Downloaded Mods are saved directly onto your computer and kept up to date. They are not part of Rusty Client and are not licensed to you under this Agreement. Each of them is licensed to you by its own authors under its own license. Mods that you add yourself are your own responsibility.
 
 7.4 Your use of Minecraft is governed by the Minecraft End User License Agreement, the Minecraft Usage Guidelines, the Microsoft Services Agreement and all other rules of Mojang and Microsoft, which you accept directly with them, and by the rules of each server you join. You are solely responsible for following them. The Developer has no control over Minecraft or any server, cannot change your Microsoft account, cannot lift bans, cannot recover worlds or items, and gives no promise about what Mojang, Microsoft or any server owner does.
 
@@ -109,7 +109,7 @@ Where a law that cannot be excluded allows you to do any of the above (for examp
 
 7.7 Rusty Client users. To show the Rusty Client logo next to the names of other Rusty Client users, the in-game client marks one otherwise unused bit in the skin settings that Minecraft sends to the server you play on. The server and every player who can see you can therefore see that you use Rusty Client. You can turn this off at any time in the in-game Settings page ("Show others that I use Rusty Client").
 
-7.8 Mojang, Microsoft, FabricMC, Modrinth or a server owner can change or stop their services, files, download servers or rules at any time. This can stop Rusty Client from working, fully or partly, until Rusty Client is updated, or forever. The Developer is not responsible for this.
+7.8 Mojang, Microsoft, FabricMC, MinecraftForge, Prism Launcher, Modrinth or a server owner can change or stop their services, files, download servers or rules at any time. This can stop Rusty Client from working, fully or partly, until Rusty Client is updated, or forever. The Developer is not responsible for this.
 
 7.9 Rusty Client can open or use other third-party services, such as GitHub (to check for and download Rusty Client updates and to open the project page) and the official Chromium Embedded Framework download server. These services belong to their owners and have their own terms and privacy rules. The Developer is not responsible for them.
 
@@ -118,7 +118,7 @@ Where a law that cannot be excluded allows you to do any of the above (for examp
 
 8.1 Rusty Client does not have its own user accounts, never asks for your Microsoft password, does not show advertising and does not contain tracking or telemetry. Rusty Client does not send any personal data to the Developer. Your Microsoft account tokens are only sent to Microsoft, Xbox Live and the Minecraft services.
 
-8.2 Rusty Client connects to the internet only for its own functions. In version 1.0.4 these are: the Microsoft, Xbox Live and Minecraft sign-in services (login.live.com, user.auth.xboxlive.com, xsts.auth.xboxlive.com and api.minecraftservices.com); the Mojang version, game file, library, asset, Java runtime and news services (piston-meta.mojang.com, piston-data.mojang.com, launchermeta.mojang.com, libraries.minecraft.net, resources.download.minecraft.net and launchercontent.mojang.com) and www.minecraft.net for the version pictures; the FabricMC services (meta.fabricmc.net and maven.fabricmc.net); Modrinth (api.modrinth.com and cdn.modrinth.com) for Fabric API and the performance mods; the official Chromium Embedded Framework download server (cef-builds.spotifycdn.com), once, for the browser runtime that draws the launcher; and, for automatic updates, the GitHub release service and download servers (api.github.com, github.com and the GitHub file servers that github.com sends the download to, such as *.githubusercontent.com). Minecraft itself also connects to the servers you join and to the services of Mojang and Microsoft. Like any internet connection, these services can see your IP address and that a request was made. Their own privacy rules apply.
+8.2 Rusty Client connects to the internet only for its own functions. These are: the Microsoft, Xbox Live and Minecraft sign-in services (login.live.com, user.auth.xboxlive.com, xsts.auth.xboxlive.com and api.minecraftservices.com); the Mojang version, game file, library, asset, Java runtime and news services (piston-meta.mojang.com, piston-data.mojang.com, launchermeta.mojang.com, libraries.minecraft.net, resources.download.minecraft.net and launchercontent.mojang.com); www.minecraft.net and static.wikia.nocookie.net for version pictures; the FabricMC services (meta.fabricmc.net and maven.fabricmc.net); Prism Launcher meta and MinecraftForge repositories (meta.prismlauncher.org and maven.minecraftforge.net) for Forge metadata and libraries; Modrinth (api.modrinth.com and cdn.modrinth.com) for Fabric API and the optimization mods; the official Chromium Embedded Framework download server (cef-builds.spotifycdn.com), once, for the browser runtime that draws the launcher; and, for automatic updates, the GitHub release service and download servers (api.github.com, github.com and the GitHub file servers that github.com sends the download to, such as *.githubusercontent.com). Minecraft itself also connects to the servers you join and to the services of Mojang and Microsoft. Like any internet connection, these services can see your IP address and that a request was made. Their own privacy rules apply.
 
 8.3 Rusty Client stores its files only on your computer, mainly in the folder %APPDATA%\.rustyclient. These are your launcher settings (settings.json), your accounts (accounts.dat), the Minecraft game files, libraries, assets and Java runtime, the downloaded browser runtime, the in-game client, one game folder per Minecraft version with its worlds, resource packs, screenshots, mods, configuration and logs, and your in-game client profiles. accounts.dat contains the name, id, skin information and sign-in tokens of every added account. It is encrypted with Windows (DPAPI) so that only your Windows user account on this computer can read it. When Minecraft starts, the launcher writes a launch log (rustyclient-launch.log) into the logs folder of that version. The access token is replaced by <hidden> in that log.
 
@@ -146,7 +146,7 @@ Where a law that cannot be excluded allows you to do any of the above (for examp
 
 10.3 The Developer may change this Agreement for future versions of Rusty Client. The version of this Agreement that comes with a version of Rusty Client applies to that version. If you do not accept a changed Agreement, do not install or use the version that comes with it.
 
-10.4 Rusty Client may stop working with older versions of Windows, with older versions of Rusty Client, with older or newer versions of Minecraft, or with changes made by Mojang, Microsoft, FabricMC or Modrinth. The Developer does not promise that any version of Rusty Client will keep working for any period of time.
+10.4 Rusty Client may stop working with older versions of Windows, with older versions of Rusty Client, with older or newer versions of Minecraft, or with changes made by Mojang, Microsoft, FabricMC, MinecraftForge, Prism Launcher or Modrinth. The Developer does not promise that any version of Rusty Client will keep working for any period of time.
 
 10.5 Automatic updates. When the installed launcher starts, it checks the official Rusty Client releases on GitHub (https://github.com/elistrrdev/RustyClient/releases) for a newer version. If there is one, it downloads the Rusty Client Setup program of that version, checks it, closes itself and starts the Setup program, which installs the update into the folder where Rusty Client is already installed and then starts Rusty Client again. This happens automatically and Rusty Client does not ask you first, except for the administrator prompt of Windows. Automatic updates can not be turned off. If you do not want them, do not use Rusty Client. Only an installed copy of Rusty Client updates itself, test builds never do. Updates are not checked while Minecraft is running. By keeping Rusty Client installed and using it after an update, you accept the version of this Agreement that comes with that update. The current version of this Agreement is always available at https://github.com/elistrrdev/RustyClient/blob/main/LICENSE.
 
@@ -222,7 +222,7 @@ If you are a consumer, you may have rights under the mandatory law of the countr
 
 20. TRADEMARKS
 
-Minecraft is a trademark of Mojang AB. Microsoft, Windows and Xbox are trademarks of Microsoft Corporation. Chromium is a trademark of Google LLC. Rust is a trademark of the Rust Foundation. Java is a trademark of Oracle and its affiliates. Fabric is a project of FabricMC. All other names, logos and trademarks belong to their owners and are only used to name the software and services that Rusty Client works with. Their use does not mean that their owners endorse Rusty Client.
+Minecraft is a trademark of Mojang AB. Microsoft, Windows and Xbox are trademarks of Microsoft Corporation. Chromium is a trademark of Google LLC. Rust is a trademark of the Rust Foundation. Java is a trademark of Oracle and its affiliates. Fabric is a project of FabricMC. Minecraft Forge is a project of MinecraftForge. All other names, logos and trademarks belong to their owners and are only used to name the software and services that Rusty Client works with. Their use does not mean that their owners endorse Rusty Client.
 
 
 21. THIRD-PARTY COMPONENTS
@@ -341,7 +341,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 A.5 XtremeUtilities
 
 Copyright (c) no1qq. https://github.com/no1qq/XtremeUtilities
-The Toggle Sprint, Freelook, Fadeless and Dark Loading Screen (formerly Black Loading Screen) modules of the in-game client are ported from XtremeUtilities 1.0.5. These parts are licensed under the GNU Lesser General Public License, version 3 (LGPL-3.0), and not under Sections 4 and 5 of this Agreement. Their source code is available in the Rusty Client repository (client/src/main/java/com/rustyclient). The full text of the LGPL-3.0 is available at https://www.gnu.org/licenses/lgpl-3.0.txt, and the GNU General Public License, version 3, that it refers to at https://www.gnu.org/licenses/gpl-3.0.txt.
+The Toggle Sprint, Freelook, Fadeless and Dark Loading Screen (formerly Black Loading Screen) modules of the in-game client are ported from XtremeUtilities 1.0.5 (Toggle Sprint, Freelook and Dark Loading Screen are also ported for legacy Forge versions in legacy/shared/src/main/java/com/rustyclient). These parts are licensed under the GNU Lesser General Public License, version 3 (LGPL-3.0), and not under Sections 4 and 5 of this Agreement. Their source code is available in the Rusty Client repository (client/src/main/java/com/rustyclient and legacy/shared/src/main/java/com/rustyclient). The full text of the LGPL-3.0 is available at https://www.gnu.org/licenses/lgpl-3.0.txt, and the GNU General Public License, version 3, that it refers to at https://www.gnu.org/licenses/gpl-3.0.txt.
 
 
 A.6 Rust crates
@@ -351,7 +351,7 @@ The launcher is built with Rust crates from crates.io, among them cef, cef-dll-s
 
 A.7 Dependency logos
 
-The About page of the launcher shows the logos of Chromium (The Chromium Authors, from Wikimedia Commons), Rust (the Rust Foundation, CC-BY 4.0, recolored), Java (Oracle, SVG from devicon, MIT License), Minecraft (Mojang Studios, the pack.png of the Minecraft client), Fabric (FabricMC, from the Fabric Loader jar, Apache License 2.0) and Windows (Microsoft, SVGs from devicon, MIT License). They are trademarks of their owners and are only used to name that software.
+The About page of the launcher shows the logos of Chromium (The Chromium Authors, from Wikimedia Commons), Rust (the Rust Foundation, CC-BY 4.0, recolored), Java (Oracle, SVG from devicon, MIT License), Minecraft (Mojang Studios, the pack.png of the Minecraft client), Fabric (FabricMC, from the Fabric Loader jar, Apache License 2.0), Forge (MinecraftForge, anvil vector mark) and Windows (Microsoft, SVGs from devicon, MIT License). They are trademarks of their owners and are only used to name that software.
 
 
 A.8 Downloaded on your computer, not included
@@ -365,10 +365,30 @@ A.8 Downloaded on your computer, not included
 - FerriteCore by malte0811, MIT License.
 - ImmediatelyFast by RaphiMC, LGPL-3.0-or-later.
 - EntityCulling by tr7zw, tr7zw Protective License.
+- Minecraft Forge by MinecraftForge, LGPL-2.1.
+- UniMixins by makamys, mixed open source licenses.
+- GTNHLib by GTNewHorizons, LGPL-3.0-only.
+- ArchaicFix by embeddedt, LGPL-3.0-only.
+- Hodgepodge by mitchej123 and GTNewHorizons, LGPL-3.0-only.
+- BugTorch by jss2a98aj, MIT License.
+- PolyPatcher by Polyfrost and Sk1er LLC, CC-BY-NC-SA-4.0.
+- Phosphor Legacy Forge by Angeline (@jellysquid) and HowardZHY, GPL-3.0-or-later.
+- Ksyxis by VidTu, MIT License.
 
 
 A.9 Microsoft Windows components
 
 Rusty Client uses programming interfaces that are part of Microsoft Windows (for example the Windows Shell, DPAPI, DWM and the Win32 window functions). These are part of your Windows installation, are not included in Rusty Client, and are licensed to you by Microsoft under the Windows license terms. The C and C++ runtime code that the Microsoft Visual C++ compiler links into Rusty Client is used under the license terms of Microsoft Visual Studio.
+
+
+A.10 SpongePowered Mixin
+
+Copyright (c) SpongePowered (https://github.com/SpongePowered/Mixin). Bundled in the legacy Forge in-game client jars (rustyclient-1.7.10.jar and rustyclient-1.8.9.jar) under the MIT License:
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 End of the Rusty Client End User License Agreement and Terms of Use.

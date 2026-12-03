@@ -1,0 +1,12 @@
+[
+  {
+    "modid": "rustyclient",
+    "name": "Rusty Client",
+    "description": "Clean HUDs and utilities for Minecraft.",
+    "version": "${version}",
+    "mcversion": "1.8.9",
+    "url": "https://github.com/elistrrdev/RustyClient",
+    "authorList": ["elistrrdev"],
+    "logoFile": "assets/rustyclient/textures/gui/sprites/logo.png"
+  }
+]
