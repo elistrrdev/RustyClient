@@ -89,7 +89,7 @@ shadowJar {
     manifest {
         inheritFrom project.tasks.jar.manifest
     }
-    from(file('../../LICENSE')) {
+    from(file('../../../LICENSE')) {
         rename { 'LICENSE_rustyclient' }
     }
     exclude 'META-INF/maven/**', 'META-INF/LICENSE*', 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA', 'LICENSE.txt'

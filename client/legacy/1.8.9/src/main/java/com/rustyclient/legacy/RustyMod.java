@@ -28,7 +28,7 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 import org.lwjgl.opengl.GL11;
 
-@Mod(modid = "rustyclient", name = "Rusty Client", version = "1.0.5", clientSideOnly = true)
+@Mod(modid = "rustyclient", name = "Rusty Client", version = "1.0.6", clientSideOnly = true)
 public class RustyMod {
 	private boolean wasInWorld;
 

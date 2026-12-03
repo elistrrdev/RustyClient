@@ -47,7 +47,7 @@ subprojects {
 
 	jar {
 		archiveFileName = "rustyclient-${mc}.jar"
-		from(rootProject.file('../LICENSE')) {
+		from(rootProject.file('../../LICENSE')) {
 			rename { 'LICENSE_rustyclient' }
 		}
 	}

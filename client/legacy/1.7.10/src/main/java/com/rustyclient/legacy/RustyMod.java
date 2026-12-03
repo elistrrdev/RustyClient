@@ -26,7 +26,7 @@ import net.minecraftforge.event.entity.player.AttackEntityEvent;
 import net.minecraftforge.event.entity.player.ItemTooltipEvent;
 import org.lwjgl.opengl.GL11;
 
-@Mod(modid = "rustyclient", name = "Rusty Client", version = "1.0.5")
+@Mod(modid = "rustyclient", name = "Rusty Client", version = "1.0.6")
 public class RustyMod {
 	private boolean wasInWorld;
 

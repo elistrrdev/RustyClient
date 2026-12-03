@@ -96,7 +96,7 @@ shadowJar {
     archiveClassifier.set('dev-all')
     configurations = [project.configurations.embed]
     from(file('build/tmp/mixins/rustyclient.mixins.refmap.json'))
-    from(file('../../LICENSE')) {
+    from(file('../../../LICENSE')) {
         rename { 'LICENSE_rustyclient' }
     }
     exclude 'META-INF/maven/**', 'META-INF/LICENSE*', 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA', 'LICENSE.txt'

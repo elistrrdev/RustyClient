@@ -4,12 +4,12 @@
 
 Copyright 2021 The Outfit Project Authors. Licensed under the SIL Open Font License 1.1.
 Bundled as `launcher/ui/fonts/outfit.woff2`.
-The in-game clients bundle static instances `client/src/main/resources/assets/rustyclient/font/outfit-medium.ttf`, `outfit-semibold.ttf` and `outfit-bold.ttf` (and matching copies under `legacy/shared/src/main/resources/assets/rustyclient/font/`, weights 500, 600 and 700), made with the fontTools instancer from the Google Fonts variable font.
+The in-game clients bundle static instances `client/newgen/src/main/resources/assets/rustyclient/font/outfit-medium.ttf`, `outfit-semibold.ttf` and `outfit-bold.ttf` (and matching copies under `client/legacy/shared/src/main/resources/assets/rustyclient/font/`, weights 500, 600 and 700), made with the fontTools instancer from the Google Fonts variable font.
 
 ## Lucide icons
 
 Copyright (c) Lucide Contributors. Licensed under the ISC License.
-Icon paths are bundled in `launcher/ui/icons.js` and, converted from `lucide-static` 0.460.0, in `client/src/main/resources/assets/rustyclient/icons.txt` and `legacy/shared/src/main/resources/assets/rustyclient/icons.txt`.
+Icon paths are bundled in `launcher/ui/icons.js` and, converted from `lucide-static` 0.460.0, in `client/newgen/src/main/resources/assets/rustyclient/icons.txt` and `client/legacy/shared/src/main/resources/assets/rustyclient/icons.txt`.
 
 Permission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby granted, provided that the above copyright notice and this permission notice appear in all copies.
 
@@ -83,7 +83,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 ## XtremeUtilities
 
-Copyright (c) no1qq. Licensed under the GNU Lesser General Public License v3.0 (https://github.com/no1qq/XtremeUtilities). Toggle Sprint, Freelook, Fadeless and Dark Loading Screen (formerly Black Loading Screen) are ported from XtremeUtilities 1.0.5 (Toggle Sprint, Freelook and Dark Loading Screen are also ported in `legacy/shared/src/main/java/com/rustyclient`). These parts stay under the LGPL-3.0 and are not covered by the Rusty Client license restrictions, see Appendix A.5 of `LICENSE`.
+Copyright (c) no1qq. Licensed under the GNU Lesser General Public License v3.0 (https://github.com/no1qq/XtremeUtilities). Toggle Sprint, Freelook, Fadeless and Dark Loading Screen (formerly Black Loading Screen) are ported from XtremeUtilities 1.0.5 (Toggle Sprint, Freelook and Dark Loading Screen are also ported in `client/legacy/shared/src/main/java/com/rustyclient`). These parts stay under the LGPL-3.0 and are not covered by the Rusty Client license restrictions, see Appendix A.5 of `LICENSE`.
 
 ## SpongePowered Mixin
 

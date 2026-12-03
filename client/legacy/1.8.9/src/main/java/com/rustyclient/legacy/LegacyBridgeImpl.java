@@ -5,26 +5,27 @@ import com.rustyclient.RustyClient;
 import com.rustyclient.core.HudModule;
 import com.rustyclient.gui.LegacyScreen;
 import com.rustyclient.gui.RustyScreen;
-import com.rustyclient.platform.LegacyBridge;
 import com.rustyclient.module.Performance;
-import cpw.mods.fml.common.Loader;
-import cpw.mods.fml.common.ModContainer;
+import com.rustyclient.platform.LegacyBridge;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.client.network.NetworkPlayerInfo;
+import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.RenderHelper;
 import net.minecraft.client.renderer.entity.RenderItem;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ChatComponentText;
 import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.fml.common.Loader;
+import net.minecraftforge.fml.common.ModContainer;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.opengl.Display;
 import org.lwjgl.opengl.DisplayMode;
 import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL14;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -34,18 +35,17 @@ import java.util.Map;
 
 public final class LegacyBridgeImpl implements LegacyBridge {
 	private static final Logger LOG = LogManager.getLogger("rustyclient");
-	private static final RenderItem ITEM_RENDERER = new RenderItem();
 	private boolean drawing;
 
 	@Override
 	public String gameVersion() {
-		return "1.7.10";
+		return "1.8.9";
 	}
 
 	@Override
 	public String clientVersion() {
 		ModContainer mod = Loader.instance().getIndexedModList().get("rustyclient");
-		return mod != null ? mod.getDisplayVersion() : "1.0.5";
+		return mod != null ? mod.getDisplayVersion() : "1.0.6";
 	}
 
 	@Override
@@ -80,8 +80,7 @@ public final class LegacyBridgeImpl implements LegacyBridge {
 
 	@Override
 	public float guiScale() {
-		Minecraft mc = Minecraft.getMinecraft();
-		int s = new ScaledResolution(mc, mc.displayWidth, mc.displayHeight).getScaleFactor();
+		int s = new ScaledResolution(Minecraft.getMinecraft()).getScaleFactor();
 		return Math.max(1, s);
 	}
 
@@ -135,6 +134,10 @@ public final class LegacyBridgeImpl implements LegacyBridge {
 
 	@Override
 	public void syncUserFlag() {
+		Minecraft mc = Minecraft.getMinecraft();
+		if (mc.thePlayer != null) {
+			mc.gameSettings.sendSettingsToServer();
+		}
 	}
 
 	@Override
@@ -195,7 +198,7 @@ public final class LegacyBridgeImpl implements LegacyBridge {
 
 	@Override
 	public String uuid() {
-		GameProfile profile = Minecraft.getMinecraft().getSession().func_148256_e();
+		GameProfile profile = Minecraft.getMinecraft().getSession().getProfile();
 		if (profile != null && profile.getId() != null) {
 			return profile.getId().toString();
 		}
@@ -215,7 +218,7 @@ public final class LegacyBridgeImpl implements LegacyBridge {
 
 	@Override
 	public String serverIp() {
-		ServerData data = Minecraft.getMinecraft().func_147104_D();
+		ServerData data = Minecraft.getMinecraft().getCurrentServerData();
 		return data == null ? null : data.serverIP;
 	}
 
@@ -225,7 +228,7 @@ public final class LegacyBridgeImpl implements LegacyBridge {
 		if (mc.theWorld == null) {
 			return "minecraft:overworld";
 		}
-		int id = mc.theWorld.provider.dimensionId;
+		int id = mc.theWorld.provider.getDimensionId();
 		if (id == 0) {
 			return "minecraft:overworld";
 		}
@@ -244,7 +247,7 @@ public final class LegacyBridgeImpl implements LegacyBridge {
 		if (mc.thePlayer == null || mc.theWorld == null) {
 			return null;
 		}
-		return new double[]{mc.thePlayer.posX, mc.thePlayer.posY - mc.thePlayer.yOffset, mc.thePlayer.posZ};
+		return new double[]{mc.thePlayer.posX, mc.thePlayer.posY, mc.thePlayer.posZ};
 	}
 
 	@Override
@@ -255,14 +258,14 @@ public final class LegacyBridgeImpl implements LegacyBridge {
 
 	@Override
 	public int fps() {
-		return ((RustyMinecraftAccess) (Object) Minecraft.getMinecraft()).rusty$fps();
+		return Minecraft.getDebugFPS();
 	}
 
 	@Override
 	public void overlayMessage(String text) {
 		Minecraft mc = Minecraft.getMinecraft();
 		if (mc.ingameGUI != null) {
-			mc.ingameGUI.func_110326_a(text, false);
+			mc.ingameGUI.setRecordPlaying(text, false);
 		}
 	}
 
@@ -278,11 +281,10 @@ public final class LegacyBridgeImpl implements LegacyBridge {
 	public List<ModStatus> optimizationMods() {
 		Map<String, ModContainer> mods = Loader.instance().getIndexedModList();
 		return Arrays.asList(
-			mod(mods, "archaicfix", "ArchaicFix", "Faster rendering and fixes"),
-			mod(mods, "hodgepodge", "Hodgepodge", "Performance and bug fixes"),
-			mod(mods, "bugtorch", "BugTorch", "Entity and lighting tweaks"),
+			mod(mods, "patcher", "PolyPatcher", "Bug fixes and optimization"),
 			mod(mods, "entityculling", "EntityCulling", "Skips hidden entities"),
-			mod(mods, "unimixins", "UniMixins", "Mixin compatibility layer")
+			mod(mods, "phosphor-lighting", "Phosphor", "Faster lighting engine"),
+			mod(mods, "ksyxis", "Ksyxis", "Faster world loading")
 		);
 	}
 
@@ -309,26 +311,25 @@ public final class LegacyBridgeImpl implements LegacyBridge {
 	@Override
 	public void beginDraw() {
 		if (!drawing) {
-			GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT | GL11.GL_SCISSOR_BIT | GL11.GL_LIGHTING_BIT);
-			GL11.glMatrixMode(GL11.GL_PROJECTION);
-			GL11.glPushMatrix();
-			GL11.glLoadIdentity();
-			GL11.glOrtho(0.0, windowWidth(), windowHeight(), 0.0, -3000.0, 3000.0);
-			GL11.glMatrixMode(GL11.GL_MODELVIEW);
-			GL11.glPushMatrix();
-			GL11.glLoadIdentity();
+			GlStateManager.matrixMode(GL11.GL_PROJECTION);
+			GlStateManager.pushMatrix();
+			GlStateManager.loadIdentity();
+			GlStateManager.ortho(0.0, windowWidth(), windowHeight(), 0.0, -3000.0, 3000.0);
+			GlStateManager.matrixMode(GL11.GL_MODELVIEW);
+			GlStateManager.pushMatrix();
+			GlStateManager.loadIdentity();
 			drawing = true;
 		}
-		GL11.glDisable(GL11.GL_ALPHA_TEST);
-		GL11.glDisable(GL11.GL_LIGHTING);
-		GL11.glDisable(GL11.GL_DEPTH_TEST);
-		GL11.glDisable(GL11.GL_CULL_FACE);
-		GL11.glDepthMask(false);
-		GL11.glEnable(GL11.GL_BLEND);
-		GL14.glBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
-		GL11.glEnable(GL11.GL_TEXTURE_2D);
+		GlStateManager.disableAlpha();
+		GlStateManager.disableLighting();
+		GlStateManager.disableDepth();
+		GlStateManager.depthMask(false);
+		GlStateManager.disableCull();
+		GlStateManager.enableBlend();
+		GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
+		GlStateManager.enableTexture2D();
 		GL11.glTexEnvi(GL11.GL_TEXTURE_ENV, GL11.GL_TEXTURE_ENV_MODE, GL11.GL_MODULATE);
-		GL11.glColor4f(1f, 1f, 1f, 1f);
+		GlStateManager.color(1f, 1f, 1f, 1f);
 	}
 
 	@Override
@@ -338,32 +339,40 @@ public final class LegacyBridgeImpl implements LegacyBridge {
 		}
 		drawing = false;
 		GL11.glDisable(GL11.GL_SCISSOR_TEST);
-		GL11.glMatrixMode(GL11.GL_MODELVIEW);
-		GL11.glPopMatrix();
-		GL11.glMatrixMode(GL11.GL_PROJECTION);
-		GL11.glPopMatrix();
-		GL11.glMatrixMode(GL11.GL_MODELVIEW);
-		GL11.glPopAttrib();
+		GlStateManager.shadeModel(GL11.GL_FLAT);
+		GlStateManager.depthMask(true);
+		GlStateManager.enableDepth();
+		GlStateManager.enableAlpha();
+		GlStateManager.alphaFunc(GL11.GL_GREATER, 0.1f);
+		GlStateManager.enableBlend();
+		GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+		GlStateManager.enableTexture2D();
+		GlStateManager.color(1f, 1f, 1f, 1f);
+		GlStateManager.matrixMode(GL11.GL_MODELVIEW);
+		GlStateManager.popMatrix();
+		GlStateManager.matrixMode(GL11.GL_PROJECTION);
+		GlStateManager.popMatrix();
+		GlStateManager.matrixMode(GL11.GL_MODELVIEW);
 	}
 
 	@Override
 	public void bindTexture(int glId) {
-		GL11.glBindTexture(GL11.GL_TEXTURE_2D, glId);
+		GlStateManager.bindTexture(glId);
 	}
 
 	@Override
 	public void unbindTexture() {
-		GL11.glBindTexture(GL11.GL_TEXTURE_2D, 0);
+		GlStateManager.bindTexture(0);
 	}
 
 	@Override
 	public void disableTexture2D() {
-		GL11.glDisable(GL11.GL_TEXTURE_2D);
+		GlStateManager.disableTexture2D();
 	}
 
 	@Override
 	public void enableTexture2D() {
-		GL11.glEnable(GL11.GL_TEXTURE_2D);
+		GlStateManager.enableTexture2D();
 	}
 
 	@Override
@@ -383,7 +392,7 @@ public final class LegacyBridgeImpl implements LegacyBridge {
 		if (text == null || text.isEmpty()) {
 			return 0;
 		}
-		return Minecraft.getMinecraft().fontRenderer.getStringWidth((bold ? "\u00a7l" : "") + text);
+		return Minecraft.getMinecraft().fontRendererObj.getStringWidth((bold ? "\u00a7l" : "") + text);
 	}
 
 	@Override
@@ -392,14 +401,14 @@ public final class LegacyBridgeImpl implements LegacyBridge {
 			return;
 		}
 		Minecraft mc = Minecraft.getMinecraft();
-		GL11.glEnable(GL11.GL_TEXTURE_2D);
-		GL11.glEnable(GL11.GL_BLEND);
-		GL11.glDisable(GL11.GL_ALPHA_TEST);
-		GL11.glPushMatrix();
-		GL11.glTranslatef(pixelX, pixelY, 0f);
-		GL11.glScalef(scale, scale, 1f);
-		mc.fontRenderer.drawString((bold ? "\u00a7l" : "") + text, 0, 0, argb, shadow);
-		GL11.glPopMatrix();
+		GlStateManager.enableTexture2D();
+		GlStateManager.enableBlend();
+		GlStateManager.disableAlpha();
+		GlStateManager.pushMatrix();
+		GlStateManager.translate(pixelX, pixelY, 0f);
+		GlStateManager.scale(scale, scale, 1f);
+		mc.fontRendererObj.drawString((bold ? "\u00a7l" : "") + text, 0f, 0f, argb, shadow);
+		GlStateManager.popMatrix();
 	}
 
 	@Override
@@ -409,13 +418,12 @@ public final class LegacyBridgeImpl implements LegacyBridge {
 			return;
 		}
 		mc.getTextureManager().bindTexture(mc.thePlayer.getLocationSkin());
-		int texH = GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_HEIGHT);
-		float vh = texH == 64 ? 64f : 32f;
-		GL11.glEnable(GL11.GL_TEXTURE_2D);
-		GL11.glEnable(GL11.GL_BLEND);
-		GL11.glColor4f(1f, 1f, 1f, 1f);
-		quadUv(pixelX, pixelY, pixelSize, pixelSize, 8f / 64f, 8f / vh, 16f / 64f, 16f / vh);
-		quadUv(pixelX, pixelY, pixelSize, pixelSize, 40f / 64f, 8f / vh, 48f / 64f, 16f / vh);
+		GlStateManager.enableTexture2D();
+		GlStateManager.enableBlend();
+		GlStateManager.disableAlpha();
+		GlStateManager.color(1f, 1f, 1f, 1f);
+		quadUv(pixelX, pixelY, pixelSize, pixelSize, 8f / 64f, 8f / 64f, 16f / 64f, 16f / 64f);
+		quadUv(pixelX, pixelY, pixelSize, pixelSize, 40f / 64f, 8f / 64f, 48f / 64f, 16f / 64f);
 	}
 
 	@Override
@@ -425,60 +433,70 @@ public final class LegacyBridgeImpl implements LegacyBridge {
 		}
 		Minecraft mc = Minecraft.getMinecraft();
 		ItemStack item = (ItemStack) stack;
+		RenderItem renderer = mc.getRenderItem();
 		float scale = pixelSize / 16f;
-		GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT | GL11.GL_LIGHTING_BIT);
-		GL11.glPushMatrix();
-		GL11.glTranslatef(pixelX, pixelY, 0f);
-		GL11.glScalef(scale, scale, 1f);
-		GL11.glEnable(GL11.GL_DEPTH_TEST);
-		GL11.glDepthMask(true);
-		GL11.glEnable(GL11.GL_ALPHA_TEST);
-		GL11.glAlphaFunc(GL11.GL_GREATER, 0.1f);
+		GlStateManager.pushMatrix();
+		GlStateManager.translate(pixelX, pixelY, 0f);
+		GlStateManager.scale(scale, scale, 1f);
+		GlStateManager.enableDepth();
+		GlStateManager.depthMask(true);
+		GlStateManager.enableAlpha();
+		GlStateManager.alphaFunc(GL11.GL_GREATER, 0.1f);
 		RenderHelper.enableGUIStandardItemLighting();
-		ITEM_RENDERER.renderItemAndEffectIntoGUI(mc.fontRenderer, mc.getTextureManager(), item, 0, 0);
+		renderer.renderItemAndEffectIntoGUI(item, 0, 0);
 		if (decorations) {
-			ITEM_RENDERER.renderItemOverlayIntoGUI(mc.fontRenderer, mc.getTextureManager(), item, 0, 0);
+			renderer.renderItemOverlays(mc.fontRendererObj, item, 0, 0);
 		}
 		RenderHelper.disableStandardItemLighting();
-		GL11.glPopMatrix();
-		GL11.glPopAttrib();
+		GlStateManager.popMatrix();
 	}
 
 	@Override
 	public void drawResourceTexture(String texture, int texW, int texH, float u, float v, int uw, int vh, float pixelX, float pixelY, float scale, int argb) {
 		Minecraft mc = Minecraft.getMinecraft();
 		mc.getTextureManager().bindTexture(new ResourceLocation(texture));
-		GL11.glEnable(GL11.GL_TEXTURE_2D);
-		GL11.glEnable(GL11.GL_BLEND);
-		GL11.glDisable(GL11.GL_ALPHA_TEST);
-		GL11.glColor4f(((argb >> 16) & 255) / 255f, ((argb >> 8) & 255) / 255f, (argb & 255) / 255f, (argb >>> 24) / 255f);
+		GlStateManager.enableTexture2D();
+		GlStateManager.enableBlend();
+		GlStateManager.disableAlpha();
+		GlStateManager.color(((argb >> 16) & 255) / 255f, ((argb >> 8) & 255) / 255f, (argb & 255) / 255f, (argb >>> 24) / 255f);
 		quadUv(pixelX, pixelY, uw * scale, vh * scale, u / texW, v / texH, (u + uw) / texW, (v + vh) / texH);
-		GL11.glColor4f(1f, 1f, 1f, 1f);
+		GlStateManager.color(1f, 1f, 1f, 1f);
 	}
 
 	@Override
 	public void drawResourceRegion(String texture, int texW, int texH, float u, float v, float uw, float vh, float pixelX, float pixelY, float pixelW, float pixelH, int argb, boolean rotate90) {
 		Minecraft mc = Minecraft.getMinecraft();
 		mc.getTextureManager().bindTexture(new ResourceLocation(texture));
-		GL11.glEnable(GL11.GL_TEXTURE_2D);
-		GL11.glEnable(GL11.GL_BLEND);
-		GL11.glDisable(GL11.GL_ALPHA_TEST);
-		GL11.glColor4f(((argb >> 16) & 255) / 255f, ((argb >> 8) & 255) / 255f, (argb & 255) / 255f, (argb >>> 24) / 255f);
+		GlStateManager.enableTexture2D();
+		GlStateManager.enableBlend();
+		GlStateManager.disableAlpha();
+		GlStateManager.color(((argb >> 16) & 255) / 255f, ((argb >> 8) & 255) / 255f, (argb & 255) / 255f, (argb >>> 24) / 255f);
 		if (rotate90) {
-			GL11.glPushMatrix();
-			GL11.glTranslatef(pixelX, pixelY, 0f);
-			GL11.glRotatef(90f, 0f, 0f, 1f);
-			GL11.glTranslatef(0f, -pixelH, 0f);
+			GlStateManager.pushMatrix();
+			GlStateManager.translate(pixelX, pixelY, 0f);
+			GlStateManager.rotate(90f, 0f, 0f, 1f);
+			GlStateManager.translate(0f, -pixelH, 0f);
 			quadUv(0f, 0f, pixelW, pixelH, u / texW, v / texH, (u + uw) / texW, (v + vh) / texH);
-			GL11.glPopMatrix();
+			GlStateManager.popMatrix();
 		} else {
 			quadUv(pixelX, pixelY, pixelW, pixelH, u / texW, v / texH, (u + uw) / texW, (v + vh) / texH);
 		}
-		GL11.glColor4f(1f, 1f, 1f, 1f);
+		GlStateManager.color(1f, 1f, 1f, 1f);
 	}
 
 	@Override
 	public void drawTabPlayerHead(Object entry, float pixelX, float pixelY, float pixelSize) {
+		if (!(entry instanceof NetworkPlayerInfo)) {
+			return;
+		}
+		Minecraft mc = Minecraft.getMinecraft();
+		mc.getTextureManager().bindTexture(((NetworkPlayerInfo) entry).getLocationSkin());
+		GlStateManager.enableTexture2D();
+		GlStateManager.enableBlend();
+		GlStateManager.disableAlpha();
+		GlStateManager.color(1f, 1f, 1f, 1f);
+		quadUv(pixelX, pixelY, pixelSize, pixelSize, 8f / 64f, 8f / 64f, 16f / 64f, 16f / 64f);
+		quadUv(pixelX, pixelY, pixelSize, pixelSize, 40f / 64f, 8f / 64f, 48f / 64f, 16f / 64f);
 	}
 
 	@Override

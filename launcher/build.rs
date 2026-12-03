@@ -160,8 +160,8 @@ fn write_client_mods(out_dir: &Path, setup: bool) {
                 panic!("no client jars found in {}", dir.display());
             }
         } else {
-            collect_jars_from(&root.join("client").join("build").join("jars"), &mut jars);
-            collect_jars_from(&root.join("legacy").join("build").join("jars"), &mut jars);
+            collect_jars_from(&root.join("client").join("newgen").join("build").join("jars"), &mut jars);
+            collect_jars_from(&root.join("client").join("legacy").join("build").join("jars"), &mut jars);
         }
         jars.sort();
     }
