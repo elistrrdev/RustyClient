@@ -38,7 +38,6 @@ const FABRIC_MODS: &[ManagedMod] = &[
 
 const FORGE_1_8_9_MODS: &[ManagedMod] = &[
     ManagedMod { key: "entityculling", project: "NNAgCjsB", id: "entityculling" },
-    ManagedMod { key: "ksyxis", project: "2ecVyZ49", id: "ksyxis" },
 ];
 
 const FORGE_1_7_10_MODS: &[ManagedMod] = &[
@@ -318,19 +317,6 @@ pub async fn prepare(core: &Arc<Core>, entry: &VersionEntry, major: &str, settin
                 path: target.clone(),
                 sha1: lib["sha1"].as_str().map(str::to_string),
                 size: lib["size"].as_u64().unwrap_or(0),
-            });
-            classpath.push(target);
-        }
-    }
-
-    if legacy && entry.id == "1.8.9" && seen.insert("org.spongepowered:mixin".into()) {
-        if let Some(path) = maven_path("org.spongepowered:mixin:0.8.5") {
-            let target = paths::libraries().join(&path);
-            downloads.push(Download {
-                url: format!("https://repo.spongepowered.org/repository/maven-public/{path}"),
-                path: target.clone(),
-                sha1: Some("9d1c0c3a304ae6697ecd477218fa61b850bf57fc".into()),
-                size: 1_089_277,
             });
             classpath.push(target);
         }
